@@ -1,0 +1,14 @@
+:root { --ground: #161d3f; --thread: #ece7db; --red: #d8434b; --gold: #e2a32b; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--ground); color: var(--thread); font: 500 16px/1.4 ui-rounded, "Segoe UI", system-ui, sans-serif; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; touch-action: none; user-select: none; }
+header, footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; padding: 8px 14px; background: #0f1530; }
+h1 { font-size: 1.2rem; margin: 0; } p { margin: 0; } #count { font-size: .85rem; opacity: .8; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; color: inherit; background: #29336a; border: 1px solid #5562a8; border-radius: 6px; padding: 6px 12px; min-height: 40px; cursor: pointer; }
+button:hover:not(:disabled) { background: #35418a; } button:disabled { opacity: .4; cursor: default; } button[aria-pressed="true"], #dgo { background: var(--gold); color: #161d3f; border-color: var(--gold); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; } canvas:focus-visible { outline: none; }
+main { position: relative; min-height: 0; display: grid; grid-template-rows: 1fr auto; } #board { width: 100%; height: 100%; min-height: 0; display: block; }
+#hint { padding: 6px 14px 10px; text-align: center; min-height: 2.4em; } .state { display: flex; gap: 14px; } #layer { font-weight: 700; }
+dialog { background: #0f1530; color: inherit; border: 2px solid var(--gold); border-radius: 12px; text-align: center; max-width: min(92vw, 24rem); max-height: 96vh; padding: 16px 20px; } dialog::backdrop { background: rgb(5 8 25 / .7); } dialog h2 { margin: 0; } dialog canvas { width: min(200px, 40vh); image-rendering: pixelated; margin: 10px auto; display: block; } dialog button { margin-top: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

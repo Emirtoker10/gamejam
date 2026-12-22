@@ -12,6 +12,7 @@ import { weightsValid } from "../applications/rules";
 import { ensureUser } from "../identity/commands";
 import { byEvent, byRow, getEvent, jsonOf, notify } from "../shared";
 import { buildSnapshot } from "./archive";
+import { contrast } from "./color";
 import { configSchema, defaultConfig, defaultLayout, FONTS, SECTIONS, type FontKey, type SectionKey } from "./config";
 import { dateErrors } from "./rules";
 
@@ -79,6 +80,11 @@ export const createEvent = command({
       if (faqs.length) await tx.insert(t.faqs).values(strip(faqs));
       const mails = await tx.select().from(t.emailTemplates).where(eq(t.emailTemplates.eventId, source.id));
       if (mails.length) await tx.insert(t.emailTemplates).values(strip(mails));
+      // Ödül tanımları kopyalanır, kazananlar kopyalanmaz; ölçüte bağlı ödül yeni etkinliğin aynı sıradaki ölçütüne bağlanır.
+      const awards = await tx.select().from(t.awards).where(eq(t.awards.eventId, source.id));
+      const fresh = await tx.select().from(t.criteria).where(eq(t.criteria.eventId, eventId));
+      const twin = (id: string | null) => { const old = criteria.find((c) => c.id === id); return fresh.find((c) => old && c.scope === old.scope && c.name === old.name && c.position === old.position)?.id ?? null; };
+      if (awards.length) await tx.insert(t.awards).values(strip(awards).map((a) => ({ ...a, criterionId: twin(a.criterionId), winnerGameId: null })));
     } else {
       await tx.insert(t.awards).values([1, 2, 3].map((rank) => ({ eventId, name: `${rank}. lik ödülü`.replace("1. lik", "Birincilik").replace("2. lik", "İkincilik").replace("3. lik", "Üçüncülük"), basis: "overall" as const, rank, position: rank })));
       await tx.insert(t.awards).values({ eventId, name: "Halkın favorisi", basis: "public", position: 4 });
@@ -183,14 +189,6 @@ export const updateTheme = command({
     return { message: "Tema kaydedildi." };
   },
 });
-
-/** WCAG 2 göreli parlaklık oranı */
-export function contrast(a: string, b: string) {
-  const lum = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i]!, 0);
-  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
-  return (x! + 0.05) / (y! + 0.05);
-}
 
 export const saveFaq = command({
   name: "faq.save", summary: "Soru-cevap ekler", access: { can: "event.manage", event: byEvent }, input: z.object({ eventId: uuid, question: text(300), answer: text(3000) }),

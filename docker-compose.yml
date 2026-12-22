@@ -1,0 +1,39 @@
+# Üretim: docker compose up -d --build   (ayarlar: .env.production, bkz. docs/KURULUM.md)
+x-app: &app
+  build: .
+  image: ilmek
+  env_file: .env.production
+  restart: unless-stopped
+  volumes: [dosyalar:/data, ./backups:/yedek]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: ilmek, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?.env dosyasında tanımlayın}", POSTGRES_DB: ilmek }
+    volumes: [veritabani:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U ilmek"], interval: 5s, retries: 20 }
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["node", "--import", "tsx", "scripts/migrate.ts"]
+    depends_on: { db: { condition: service_healthy } }
+  web:
+    <<: *app
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  worker:
+    <<: *app
+    command: ["node", "--import", "tsx", "--conditions=react-server", "src/worker/index.ts"]
+    healthcheck: { disable: true }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { SITE: "${SITE:?örn. ilmek.example.edu.tr}", GAMES_SITE: "${GAMES_SITE:?örn. oyun.example.edu.tr}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, sertifika:/data]
+    depends_on: [web]
+
+volumes: { veritabani: {}, dosyalar: {}, sertifika: {} }

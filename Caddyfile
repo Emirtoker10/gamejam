@@ -1,0 +1,17 @@
+# HTTPS sertifikasını Caddy kendisi alır ve yeniler.
+{$SITE} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=63072000; includeSubDomains"
+	request_body {
+		max_size 110MB
+	}
+	reverse_proxy web:3000
+}
+
+# HTML5 oyunları ayrı kökenden sunulur; bu adreste oyun dosyaları dışında hiçbir şey açılmaz.
+{$GAMES_SITE} {
+	handle /play/* {
+		reverse_proxy web:3000
+	}
+	respond 404
+}

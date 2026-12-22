@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { t, type Exec } from "@/db/client";
+import { t, type Exec, ref } from "@/db/client";
 import { fmtDate, fmtDateTime, fmtHours } from "@/lib/format";
 import { ROLE_LABELS, type Permission } from "@/lib/permissions";
 import { rankedApplications } from "../applications/queries";
@@ -8,14 +8,8 @@ import { eventStats, type EventStats } from "../events/archive";
 import { budgetSummary, listEarnings } from "../finance/queries";
 import { computeRanking } from "../jury/commands";
 import { getEvent } from "../shared";
+import { label } from "./labels";
 
-export const LABELS: Record<string, string> = {
-  submitted: "Bekliyor", accepted: "Asil", reserve: "Yedek", rejected: "Ret", withdrawn: "Geri çekildi", programmer: "Programcı", designer: "Tasarımcı",
-  pending: "Bekliyor", verified: "Doğrulandı", approved: "Onaylandı", paid: "Ödendi", present: "Katıldı", late: "Geç", excused: "Mazeretli", absent: "Devamsız",
-  declined: "Reddetti", expired: "Süresi doldu", draft: "Taslak", published: "Yayında", todo: "Yapılacak", doing: "Sürüyor", done: "Bitti", open: "Açık", assigned: "Üstlenildi", resolved: "Çözüldü",
-  queued: "Sırada", sending: "Gönderiliyor", sent: "Gönderildi", failed: "Başarısız", archived: "Arşiv", instructor: "Eğitmen", assistant: "Yardımcı eğitmen",
-};
-export const label = (v: string | null | undefined) => (v ? LABELS[v] ?? v : "—");
 type Slice = { label: string; value: number };
 
 export async function applicationCharts(tx: Exec, eventId: string) {
@@ -58,7 +52,7 @@ export const REPORTS: Record<string, { label: string; permission: Permission; bu
       rows: r.rows.map((p) => [p.name, ...p.statuses.map((s) => label(s ?? "absent")), p.rate === null ? null : Math.round(p.rate * 10) / 10, p.standing === "failing" ? "Sağlamıyor" : "Sağlıyor"]) };
   } },
   egitimler: { label: "Eğitim saatleri", permission: "reports.view", async build(tx, eventId) {
-    const rows = await tx.select({ title: t.trainings.title, at: t.trainings.startsAt, planned: t.trainings.plannedMinutes, actual: t.trainings.actualMinutes, ok: t.trainings.actualApprovedAt, rating: sql<number | null>`(select round(avg(rating), 1)::float8 from training_feedback f where f.training_id = ${t.trainings.id})` }).from(t.trainings).where(eq(t.trainings.eventId, eventId)).orderBy(asc(t.trainings.startsAt));
+    const rows = await tx.select({ title: t.trainings.title, at: t.trainings.startsAt, planned: t.trainings.plannedMinutes, actual: t.trainings.actualMinutes, ok: t.trainings.actualApprovedAt, rating: sql<number | null>`(select round(avg(rating), 1)::float8 from training_feedback f where f.training_id = ${ref(t.trainings.id)})` }).from(t.trainings).where(eq(t.trainings.eventId, eventId)).orderBy(asc(t.trainings.startsAt));
     return { title: "Eğitim saatleri", columns: ["Eğitim", "Tarih", "Planlanan", "Gerçekleşen", "Onay", "Ortalama puan"], rows: rows.map((r) => [r.title, fmtDateTime(r.at), fmtHours(r.planned), r.actual === null ? null : fmtHours(r.actual), r.ok ? "Onaylı" : "Bekliyor", r.rating]) };
   } },
   sonuclar: { label: "Jüri sonuçları", permission: "results.manage", async build(tx, eventId) {

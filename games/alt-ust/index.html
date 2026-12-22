@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alt Üst</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div><h1 id="name">Alt Üst</h1><p id="count"></p></div>
+  <div class="tools"><button id="prev" type="button">Önceki</button><button id="next" type="button">Sonraki</button><button id="rug" type="button">Halım</button><button id="mute" type="button" aria-pressed="false">Ses kapalı</button></div>
+</header>
+<main><canvas id="board" tabindex="0" role="img" aria-label="Oyun tezgâhı"></canvas><p id="hint"></p></main>
+<footer>
+  <div class="state"><span id="layer"></span><span id="knots"></span></div>
+  <div class="tools"><button id="tie" type="button">Düğüm at</button><button id="undo" type="button">Geri al</button><button id="reset" type="button">Baştan</button></div>
+</footer>
+<p id="live" class="sr" aria-live="polite"></p>
+<dialog id="dialog"><h2 id="dtitle"></h2><canvas id="motif" width="340" height="340"></canvas><p id="dtext"></p><button id="dgo" type="button">Sonraki bölüm</button></dialog>
+<script src="core.js"></script><script src="levels.js"></script><script src="game.js"></script>
+</body>
+</html>

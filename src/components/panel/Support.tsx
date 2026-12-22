@@ -1,0 +1,6 @@
+import { Area, CommandForm } from "@/components/client/form";
+import { Action, Badge, Empty } from "@/components/ui";
+import { fmtShort } from "@/lib/format";
+import type { supportQueue } from "@/modules/teams/queries";
+export const SupportList = ({ rows, locked }: { rows: Awaited<ReturnType<typeof supportQueue>>; locked: boolean }) => rows.length ? <ul className="list card">{rows.map(({ s, team, assignee }) => <li key={s.id} className="stack tight"><p className="row between"><span><span className="strong">{s.title}</span> <span className="soft">{team}</span></span><Badge value={s.status} /></p><p className="pre">{s.body}</p><p className="soft small">{fmtShort(s.createdAt)}{assignee && `, ${assignee} ilgileniyor`}</p>{s.resolution && <p className="note good pre">{s.resolution}</p>}
+  {!locked && s.status === "open" && <Action command="support.handle" values={{ supportId: s.id, action: "take" }}>Üstlen</Action>}{!locked && s.status !== "resolved" && <details><summary>Çözüldü işaretle</summary><CommandForm command="support.handle" values={{ supportId: s.id, action: "resolve" }} submit="Çözüldü"><Area name="resolution" label="Çözüm notu" /></CommandForm></details>}</li>)}</ul> : <Empty>Destek talebi yok.</Empty>;

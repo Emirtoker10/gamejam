@@ -1,0 +1,28 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Area, CommandForm, Field, Scores, Select } from "@/components/client/form";
+import { Action, Badge, PageHead } from "@/components/ui";
+import { db } from "@/db/client";
+import { fmtDate, fmtDateTime, fmtNumber } from "@/lib/format";
+import { eventPage } from "@/lib/guard";
+import { applicationDetail } from "@/modules/applications/queries";
+import { label } from "@/modules/reports/labels";
+
+export const metadata = { title: "Başvuru" };
+export default async function Page({ params }: { params: Promise<{ slug: string; id: string }> }) {
+  const { slug, id } = await params, { event: e, user, locked } = await eventPage(slug, "applications.review");
+  const d = /^[0-9a-f-]{36}$/.test(id) ? await applicationDetail(db, id, user.id) : null; if (!d || d.app.eventId !== e.id) notFound();
+  const { app: a, github: gh } = d, v = { applicationId: a.id };
+  const facts: [string, React.ReactNode][] = [["Öğrenci no", a.studentNo], ["E-posta", <a href={`mailto:${a.email}`}>{a.email}</a>], ["Telefon", <a href={`tel:${a.phone}`}>{a.phone}</a>], ["Fakülte", d.department.faculty], ["Bölüm", d.department.name], ["Sınıf", a.grade ? `${a.grade}. sınıf` : "Hazırlık"], ["GNO", fmtNumber(a.gpa, 2)], ["Kategori", label(a.category)], ["Başvuru", fmtDateTime(a.createdAt)]];
+  return <div className="stack loose"><PageHead title={a.fullName} action={<Link className="btn ghost sm" href={`/yonetim/${slug}/basvurular`}>Listeye dön</Link>}><Badge value={a.status} text={a.reserveRank ? `Yedek ${a.reserveRank}` : undefined} /> {a.decisionReason}</PageHead>
+    <div className="split"><div className="stack loose">
+      <section className="card"><h2>Bilgiler</h2><dl className="facts">{facts.map(([k, val]) => <div key={k}><dt>{k}</dt><dd className="break">{val}</dd></div>)}</dl></section>
+      <section className="card stack"><h2>Yanıtlar</h2>{d.fields.filter((f) => a.answers[f.key]).map((f) => <div key={f.id}><h3>{f.label}</h3>{f.type === "url" && /^https?:\/\//.test(a.answers[f.key]!) ? <p className="break"><a href={a.answers[f.key]} rel="noopener nofollow" target="_blank">{a.answers[f.key]}</a></p> : <p className="pre">{f.type === "checkbox" ? "Evet" : a.answers[f.key]}</p>}</div>)}{!Object.values(a.answers).some(Boolean) && <p className="soft">İsteğe bağlı alan doldurulmamış.</p>}</section>
+      <section className="card stack"><h2>Transkript</h2>{d.transcript ? <><iframe src={`/api/files/${d.transcript.id}`} title={`${a.fullName} transkripti`} style={{ width: "100%", height: "32rem", border: "1px solid var(--line)", borderRadius: 6 }} /><p><a href={`/api/files/${d.transcript.id}`} target="_blank">Transkripti yeni sekmede aç</a></p></> : <p className="soft">Dosya yok ya da saklama süresi dolduğu için silindi.</p>}
+        <p className="row">Öğrenci durumu: <Badge value={a.studentStatus} />{!locked && a.studentStatus !== "verified" && <Action command="applications.verifyStudent" values={{ ...v, status: "verified" }}>Doğrula</Action>}{!locked && a.studentStatus !== "rejected" && <Action command="applications.verifyStudent" values={{ ...v, status: "rejected" }} variant="danger">Öğrenci değil</Action>}</p></section>
+      {a.answers.github && <section className="card stack"><div className="row between"><h2>GitHub</h2>{!locked && <Action command="applications.refreshGithub" values={v}>Yenile</Action>}</div>{!gh ? <p className="soft">Profil bilgisi arka planda alınıyor.</p> : gh.status === "ok" && gh.data ? <><p>{gh.data.login}: {gh.data.publicRepos} açık depo, {gh.data.followers} takipçi, {fmtDate(gh.data.since)} tarihinden beri</p><ul className="list">{gh.data.repos.map((r) => <li key={r.url}><a href={r.url} rel="noopener nofollow" target="_blank" className="strong">{r.name}</a> <span className="soft small">{[r.language, `${r.stars} yıldız`, `son gönderim ${fmtDate(r.pushedAt)}`].filter(Boolean).join(", ")}</span></li>)}</ul></> : <p className="note warn">{gh.status === "not_found" ? "Bu adla GitHub hesabı bulunamadı." : "GitHub şu an yanıt vermiyor. Değerlendirmeye profil bağlantısıyla devam edebilirsiniz."}</p>}</section>}</div>
+      <aside className="stack loose"><section className="card"><h2>Puanınız</h2><p className="soft small" style={{ marginBottom: "1rem" }}>Notunuzu ve puanlarınızı diğer organizatörler görmez; listede yalnızca ortalama yer alır.</p><fieldset disabled={locked}><CommandForm command="applications.score" values={v}><Scores criteria={d.criteria} initial={Object.fromEntries(d.myScores.map((s) => [s.criterionId, s.score]))} /><Area name="note" label="Özel not" defaultValue={d.myNote} /></CommandForm></fieldset></section>
+        {!locked && <section className="card"><h2>Karar</h2><CommandForm command="applications.decide" values={v} submit="Kararı kaydet" confirm="Adaya sonucu bildiren e-posta gönderilecek."><Select name="status" label="Sonuç" options={[["accepted", "Asil"], ["reserve", "Yedek"], ["rejected", "Ret"]]} defaultValue={a.status in { accepted: 1, reserve: 1, rejected: 1 } ? a.status : "accepted"} /><Area name="reason" label="Gerekçe" hint="Yalnızca organizatörler görür" rows={3} required /></CommandForm></section>}
+        {d.invitation && <section className="card stack"><h2>Davet</h2><p><Badge value={d.invitation.status} text={d.invitation.status === "accepted" ? "Katılımı onayladı" : undefined} /></p><p className="soft small">Son tarih {fmtDateTime(d.invitation.expiresAt)}</p></section>}
+        {d.history.length > 0 && <section className="card stack"><h2>Önceki başvuruları</h2><ul className="list">{d.history.map((h) => <li key={h.event} className="row between">{h.event}<Badge value={h.status} /></li>)}</ul></section>}</aside></div></div>;
+}

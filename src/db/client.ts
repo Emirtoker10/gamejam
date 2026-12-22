@@ -1,4 +1,6 @@
 import "server-only";
+import { getTableName, sql } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { env } from "@/lib/env";
@@ -27,3 +29,9 @@ export async function gather<T extends readonly PromiseLike<unknown>[]>(tx: Exec
   return out as { -readonly [K in keyof T]: Awaited<T[K]> };
 }
 export * as t from "./schema";
+
+/**
+ * İlişkili alt sorgularda dış tablonun sütunu. Drizzle tek tablolu select listesinde tablo adını düşürür;
+ * `where x.event_id = "id"` o zaman içteki tabloya bağlanır. Bu yardımcı sütunu her zaman "tablo"."sütun" yazar.
+ */
+export const ref = (column: PgColumn) => sql`${sql.identifier(getTableName(column.table))}.${sql.identifier(column.name)}`;
