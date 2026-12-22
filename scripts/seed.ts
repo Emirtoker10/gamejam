@@ -66,7 +66,7 @@ async function student(category: Student["category"], name?: string, email?: str
 }
 const me = await student("programmer", "Deniz Yıldız", "katilimci@ogr.ilmek.test", demo), applicant = await student("designer", "Asya Korkmaz", "aday@ogr.ilmek.test", demo);
 Object.assign(me, { grade: 3, gpa: 3.24, dep: "Bilgisayar Mühendisliği" });
-for (let i = 0; i < 58; i++) await student(i % 3 === 2 ? "designer" : "programmer");
+for (let i = 0; i < 82; i++) await student(i % 3 === 2 ? "designer" : "programmer");
 
 /* ── Dosyalar ── */
 const file = (body: Uint8Array | Buffer, name: string, type: string) => new File([new Uint8Array(body)], name, { type });
@@ -95,11 +95,13 @@ const WORDS = ["rüzgâr", "tezgâh", "yankı", "ada", "pusula", "sis", "kök", 
 
 async function build(s: Spec) {
   const year = at(s.jam).getFullYear(), { eventId } = await call("events.create", { name: `${s.name} ${year}`, year, copyFromId: s.copyFrom ?? null }, admin), set = (v: Partial<typeof t.events.$inferInsert>) => db.update(t.events).set(v).where(eq(t.events.id, eventId));
-  const plan = { applyOpensAt: at(s.jam - 56), applyClosesAt: at(s.jam - 38), confirmBy: at(s.jam - 32), campStartsAt: at(s.jam - 26), campEndsAt: at(s.jam - 8), inputsDueAt: at(s.jam - 10), jamStartsAt: at(s.jam), jamEndsAt: at(s.jam + 2), juryDueAt: at(s.jam + 5), votingOpensAt: at(s.jam + 2), votingClosesAt: at(s.jam + 6), resultsAt: at(s.jam + 7) };
+  const day = (d: number, hour: number) => { const x = at(d); x.setUTCHours(hour - 3, 0, 0, 0); return x; }; // Türkiye saatiyle tam saat
+  const plan = { applyOpensAt: day(s.jam - 56, 10), applyClosesAt: day(s.jam - 38, 23), confirmBy: day(s.jam - 32, 23), campStartsAt: day(s.jam - 26, 9), campEndsAt: day(s.jam - 8, 18), inputsDueAt: day(s.jam - 10, 23), jamStartsAt: day(s.jam, 18), jamEndsAt: day(s.jam + 2, 18), juryDueAt: day(s.jam + 5, 18), votingOpensAt: day(s.jam + 2, 18), votingClosesAt: day(s.jam + 6, 18), resultsAt: day(s.jam + 7, 20) };
   const [ground, accent, thread] = s.colors, [event] = await db.update(t.events).set({ tagline: s.tagline, description: s.description, location: "Çağış Yerleşkesi, Mühendislik Fakültesi", contactEmail: "iletisim@ilmek.test", quotaProgrammer: s.quota[0], quotaDesigner: s.quota[1], ...plan, status: "published",
     rules: "Oyun yarışma süresi içinde geliştirilir. Hazır araç ve lisansı uygun varlık kullanılabilir; kaynağı künyede belirtilir.\nHer takım en az bir sürüm teslim eder. Son tarihten sonra teslim alınmaz.\nTema oyunun mekaniğinde hissedilmelidir.\nSaygılı davranış herkes için zorunludur." }).where(eq(t.events.id, eventId)).returning();
   const cover = await art(s.name, [accent, thread], ground, 1920, 1080);
   await call("theme.update", { eventId, ground, accent, thread, font: s.font, hero: s.hero, sections: JSON.stringify(defaultLayout().sections), cover, logo: null, background: null }, admin);
+  await db.delete(t.eventMembers).where(eq(t.eventMembers.userId, admin.id)); // etkinliği organizatörler yürütür
   await db.insert(t.eventMembers).values([...[org, org2].map((u) => ({ eventId, userId: u.id, role: "organizer" as const })), ...teachers.map((u) => ({ eventId, userId: u.id, role: "instructor" as const })), ...helpers.map((u) => ({ eventId, userId: u.id, role: "assistant" as const })), ...jurors.map((u) => ({ eventId, userId: u.id, role: "jury" as const }))]);
   const [{ n: faqs }] = (await db.select({ n: sql<number>`count(*)::int` }).from(t.faqs).where(eq(t.faqs.eventId, eventId))) as [{ n: number }];
   if (!faqs) for (const [question, answer] of [["Daha önce oyun yapmadım, başvurabilir miyim?", "Evet. Kamp sıfırdan başlar; merakını motivasyon alanında anlat."], ["Takımımı kendim kurabilir miyim?", "Hayır. Takımlar iki programcı ve bir tasarımcı olacak biçimde rastgele kurulur."], ["Bilgisayarımı getirmeli miyim?", "Getirmen iyi olur. Bilgisayarı olmayanlara laboratuvarda yer ayrılır."], ["Katılım ücretli mi?", "Hayır. Eğitim, çalışma alanı ve ikram ücretsizdir."]]) await call("faq.save", { eventId, question, answer }, org);
@@ -184,7 +186,7 @@ async function build(s: Spec) {
   if (s.phase === "jam") await call("posts.report", { postId: posts[4]!.id, reason: "Yanlış albüme yüklenmiş olabilir." }, crew[6]!);
   await call("announcements.save", { eventId, title: "Yarışma başladı", body: "Tema panelinizde açıldı. Destek için takım alanınızdaki formu kullanın; laboratuvar gece boyunca açık.", audience: JSON.stringify(["participant", "instructor", "assistant"]), isPublic: "1", sendEmail: "", publishAt: null }, org);
 
-  if (s.phase === "jam") { const { applyOpensAt, applyClosesAt, inputsDueAt } = plan; await set({ ...plan, applyOpensAt, applyClosesAt, inputsDueAt, jamStartsAt: at(-0.8), jamEndsAt: at(1.2), votingOpensAt: at(1.2) }); }
+  if (s.phase === "jam") { const live = day(-1, 18); const { applyOpensAt, applyClosesAt, inputsDueAt } = plan; await set({ ...plan, applyOpensAt, applyClosesAt, inputsDueAt, jamStartsAt: live, jamEndsAt: new Date(+live + 2 * 86_400_000), votingOpensAt: new Date(+live + 2 * 86_400_000), juryDueAt: day(4, 18), votingClosesAt: day(5, 18), resultsAt: day(6, 20) }); await db.update(t.eventSecrets).set({ revealAt: live }).where(eq(t.eventSecrets.eventId, eventId)); }
   else {
     /* Jüri, oylama, sonuç, belge, arşiv */
     const spread = (d: Partial<typeof plan>) => set(d);
@@ -216,7 +218,7 @@ const all = [...students];
 const e24 = await build({ name: "Suyolu Game Jam", tagline: "Suyun ve ipin aktığı yer", description: "İlk ilmeği attığımız etkinlik: dört takım, dört oyun.", colors: ["#0f3b3a", "#e2a32b", "#f1efe6"], font: "serif", hero: "cover", phase: "done", jam: -765, pool: all.slice(26, 48), must: [], quota: [8, 4], theme: "Geri dönüş yolu", games: GAMES_B, fee: 350 });
 const e25 = await build({ name: "Pıtrak Game Jam", tagline: "Bolluk motifinin yılı: altı takım, altı oyun", description: "Pıtrak, Anadolu dokumalarında bereketi anlatır. Üç haftalık kampın ardından altı takım 48 saatte altı oyun çıkardı. Aşağıdaki halı, katılımcıların yazdığı kavram, renk ve cümlelerden dokundu.", colors: ["#3a1530", "#ef7d57", "#f4e9e1"], font: "handjet", hero: "weave", phase: "done", jam: -398, pool: all.slice(0, 1).concat(all.slice(2, 32)), must: [me], quota: [12, 6], theme: "Alttan al", games: GAMES_A, copyFrom: e24.id, fee: 450 });
 await build({ name: "Koçboynuzu Game Jam", tagline: "48 saat, bir tema, sekiz tezgâh", description: "Üç haftalık eğitim kampı tamamlandı, yarışma sürüyor. Takımlar motiflerini dokudu; şimdi oyunlarını dokuyorlar.", colors: ["#161d3f", "#b3262e", "#ece7db"], font: "handjet", hero: "weave", phase: "jam", jam: -0.8, pool: all.slice(0, 1).concat(all.slice(20, 60)), must: [me], quota: [16, 8], theme: "Kopan ipi bul", games: [["İlk Düğüm", "Bulmaca", "Kopan ipleri birleştirip odaları birbirine bağladığın bir bulmaca."], ...GAMES_B.map(([a, b, c]): [string, string, string] => [`${a} II`, b, c]), ["Kör Makas", "Aksiyon", "Yanlış ipi kesersen zemin sökülür."], ["Tek Tel", "Ritim", "Tek telli bir sazla bütün köyü uyandırırsın."], ["Sökük", "Platform", "Dünya arkandan sökülürken ileri doğru dokursun."]], copyFrom: e25.id, fee: 550 });
-await build({ name: "Elibelinde Oyun Kampı", tagline: "Bir fikirle gel, bir oyunla dön", description: "Programcı ve tasarımcıları aynı masaya oturtan üç haftalık oyun geliştirme kampı ve ardından 48 saatlik Game Jam. Daha önce oyun yapmış olman gerekmiyor.", colors: ["#1d3a5f", "#f0b429", "#f5efe0"], font: "handjet", hero: "weave", phase: "apply", jam: 50, pool: all.slice(2, 4).concat(all.slice(34, 60)), must: [], quota: [16, 8], theme: "", games: [], copyFrom: e25.id, fee: 600 });
+await build({ name: "Elibelinde Oyun Kampı", tagline: "Bir fikirle gel, bir oyunla dön", description: "Programcı ve tasarımcıları aynı masaya oturtan üç haftalık oyun geliştirme kampı ve ardından 48 saatlik Game Jam. Daha önce oyun yapmış olman gerekmiyor.", colors: ["#1d3a5f", "#f0b429", "#f5efe0"], font: "handjet", hero: "weave", phase: "apply", jam: 50, pool: all.slice(2, 4).concat(all.slice(54, 84)), must: [], quota: [16, 8], theme: "", games: [], copyFrom: e25.id, fee: 600 });
 void applicant; // Aday hesabı başvurmadan bırakılır: başvuru akışı demo sırasında denenebilsin.
 
 await runSchedule();
