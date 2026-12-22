@@ -16,8 +16,8 @@ const config: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: common },
-      // Oyun dosyaları kendi CSP'sini taşır; X-Frame-Options ve izin politikası yalnızca uygulama sayfalarında.
-      { source: "/((?!play/).*)", headers: [
+      // Oyun dosyaları kendi CSP'sini taşır; X-Frame-Options ve izin politikası yalnızca uygulama sayfalarında; dosyalar çerçeve kuralını kendi belirler.
+      { source: "/((?!play/|api/files/).*)", headers: [
         { key: "X-Frame-Options", value: "DENY" }, { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
         { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=()" },
       ] },

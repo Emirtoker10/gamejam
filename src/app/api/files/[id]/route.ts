@@ -16,7 +16,8 @@ export const GET = route<{ id: string }>(async (req, { id }, user) => {
     "content-type": file.mime, "accept-ranges": "bytes", etag: `"${file.sha256.slice(0, 32)}"`,
     "cache-control": open ? "public, max-age=31536000, immutable" : "private, max-age=300",
     "content-disposition": attachment(file.name, /^(image|video)\/|pdf$/.test(file.mime)), "x-content-type-options": "nosniff",
-    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    // Tarayıcının PDF görüntüleyicisi sandbox içinde açılmaz; betikli PDF zaten yüklemede reddedilir.
+    "content-security-policy": file.mime === "application/pdf" ? "frame-ancestors 'self'" : "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; sandbox",
   };
   if (req.headers.get("if-none-match") === headers.etag) return new Response(null, { status: 304, headers });
   const range = req.headers.get("range")?.match(/^bytes=(\d+)-(\d*)$/);
