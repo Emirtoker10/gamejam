@@ -12,9 +12,12 @@ import { label } from "./labels";
 
 type Slice = { label: string; value: number };
 
-export async function applicationCharts(tx: Exec, eventId: string) {
+export type ChartFilters = { category?: string; grade?: string; facultyId?: string; status?: string };
+export async function applicationCharts(tx: Exec, eventId: string, f: ChartFilters = {}) {
+  const only = sql`${f.category ? sql`and a.category::text = ${f.category}` : sql``} ${f.grade ? sql`and a.grade::text = ${f.grade}` : sql``} ${f.status ? sql`and a.status::text = ${f.status}` : sql``}
+    ${f.facultyId ? sql`and a.department_id in (select id from departments where faculty_id::text = ${f.facultyId})` : sql``}`;
   const group = async (expr: ReturnType<typeof sql>, join = sql``) => {
-    const { rows } = await tx.execute<{ label: string; value: number }>(sql`select ${expr}::text as label, count(*)::int as value from applications a ${join} where a.event_id = ${eventId} and a.status <> 'withdrawn' group by 1 order by 2 desc, 1 limit 12`);
+    const { rows } = await tx.execute<{ label: string; value: number }>(sql`select ${expr}::text as label, count(*)::int as value from applications a ${join} where a.event_id = ${eventId} and a.status <> 'withdrawn' ${only} group by 1 order by 2 desc, 1 limit 12`);
     return rows.map((r) => ({ label: label(r.label), value: r.value })) as Slice[];
   };
   const dep = sql`join departments d on d.id = a.department_id join faculties f on f.id = d.faculty_id`;

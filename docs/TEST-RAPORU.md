@@ -5,8 +5,8 @@
 | Takım | Komut | Sonuç |
 |---|---|---|
 | Birim (iş kuralları, oyun çözücüsü, dışa aktarma) | `npm run test:unit` | 41 geçti |
-| Entegrasyon (gerçek PostgreSQL) | `npm run test:integration` | 141 geçti |
-| Uçtan uca (üretim derlemesi, gerçek tarayıcı) | `npm run test:e2e` | 26 geçti |
+| Entegrasyon (gerçek PostgreSQL) | `npm run test:integration` | 154 geçti |
+| Uçtan uca (üretim derlemesi, gerçek tarayıcı) | `npm run test:e2e` | 27 geçti |
 | Tip denetimi | `npm run typecheck` | temiz |
 | Üretim bağımlılıkları | `npm run audit:deps` | 0 bilinen açık |
 | Başarım | `npm run test:perf` | geçti, [ayrıntı](raporlar/basarim.md) |
@@ -43,6 +43,10 @@ Entegrasyon testlerinde her dosya kendi veritabanını şablondan kurar. İşlem
 | 24 | Eş zamanlı oylar tutarlıdır | acceptance-results |
 
 Yetki matrisi ayrıca `authorization` dosyasında 112 testle taranır.
+
+## Kapsam
+
+Kabul senaryolarının dışındaki işlemler `operations` dosyasında tek tek çalıştırılır. `sezon` adlı uçtan uca test bir etkinliği açılıştan arşive kadar ekranlardaki düğmelerle yürütür. Bu testte yalnızca takvim ilerletilir ve başvuru dosyası doğrudan gönderilir; başvuru formunun kendisi `basvuru` testindedir. Bütün ekran formlarının alanları `scripts/dev-tools/gez.ts` ile sunucu şemalarına karşı denetlenir.
 
 ## Erişilebilirlik ve telefon
 

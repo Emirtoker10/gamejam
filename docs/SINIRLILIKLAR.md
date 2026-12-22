@@ -2,6 +2,7 @@
 
 - **Docker kurulumu denenmedi.** Geliştirme makinesinde Docker yoktu. `Dockerfile`, `docker-compose.yml`, `Caddyfile` ve CI akışı yazıldı, ancak görüntü burada derlenip çalıştırılmadı. İlk kurulumda önce bir deneme sunucusunda açın.
 - **Gerçek SMTP ve ClamAV ile denenmedi.** E-posta akışı dosyaya yazılan iletilerle, hata ve yeniden deneme yolu testlerle sınandı.
+- **Bazı kayıtlar düzenlenmez, silinip yeniden eklenir:** sponsor, bütçe kalemi, soru-cevap, ekipman, ikram, çalışma alanı ve ödül.
 - **Hız sınırı ve önbellek.** Hız sınırı veritabanındadır, birden çok web süreciyle çalışır. Önbellek süreç içidir; birden çok web süreci çalıştırılırsa bir değişiklik diğer süreçte önbellek süresi kadar geç görünebilir.
 - **Yüklemeler belleğe alınır.** 100 MB'lık bir oyun paketi işlenirken o kadar bellek kullanılır. Web süreci için en az 1 GB önerilir.
 - **HTML5 oyunları kalıcı kayıt tutamaz.** Yalıtım gereği `localStorage` kapalıdır; ilerleme sayfa kapanınca silinir. Çok iş parçacıklı WebAssembly derlemeleri de (`SharedArrayBuffer`) çalışmaz; Unity ve Godot'ta tek iş parçacıklı dışa aktarma gerekir.

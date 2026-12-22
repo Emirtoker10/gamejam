@@ -7,6 +7,7 @@ test("Alt Üst arşivlenmiş etkinlikten oynanır ve ilk bölüm klavyeyle biter
   await page.getByRole("button", { name: "Tarayıcıda oyna" }).click();
   const game = page.frameLocator("iframe.player"); await expect(game.locator("canvas").first()).toBeVisible();
   const frame = page.frames().find((f) => f.url().includes("/play/"))!;
+  await frame.waitForFunction(() => "ALT_UST_LEVELS" in window && "AltUst" in window && document.readyState === "complete"); // betikler tuvalden sonra iner
   const { count, moves } = await frame.evaluate(() => { const w = window as unknown as { AltUst: { parse: (l: unknown) => unknown; solve: (b: unknown, cap: number) => { found: { moves: [string, boolean][] }[] } }; ALT_UST_LEVELS: unknown[] }; return { count: w.ALT_UST_LEVELS.length, moves: w.AltUst.solve(w.AltUst.parse(w.ALT_UST_LEVELS[0]), 1).found[0]!.moves }; });
   await game.locator("#board").click({ position: { x: 2, y: 2 }, trial: true }); await game.locator("#board").focus();
   for (const [dir, tie] of moves) { if (tie) await page.keyboard.press("Space"); await page.keyboard.press(`Arrow${dir[0]!.toUpperCase()}${dir.slice(1)}`); }
