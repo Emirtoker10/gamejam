@@ -3,7 +3,6 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { connect } from "node:net";
-import EmbeddedPostgres from "embedded-postgres";
 
 const url = new URL(process.env.DATABASE_URL!);
 const port = Number(url.port || 5432);
@@ -16,6 +15,7 @@ const isUp = () => new Promise<boolean>((done) => {
 export async function startDb() {
   if (await isUp()) return null;
   if (url.hostname !== "localhost") throw new Error("DATABASE_URL yanıt vermiyor.");
+  const { default: EmbeddedPostgres } = await import("embedded-postgres"); // yalnızca geliştirme bağımlılığı
   const dir = process.env.PGDATA_DIR ?? path.join(homedir(), ".ilmek", "pgdata");
   const pg = new EmbeddedPostgres({
     databaseDir: dir, user: url.username, password: url.password, port, persistent: true,

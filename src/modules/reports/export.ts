@@ -1,5 +1,5 @@
-import ExcelJS from "exceljs";
 import { PDFDocument, rgb } from "pdf-lib";
+import { ZipFile } from "yazl";
 import { fmtDateTime } from "@/lib/format";
 import { loadFonts, wrapText } from "../certificates/pdf";
 import type { Table } from "./queries";
@@ -16,14 +16,29 @@ export function toCsv(table: Table) {
   return "\uFEFF" + [table.columns, ...table.rows].map((r) => r.map(cell).join(";")).join("\r\n");
 }
 
+const xml = (v: string) => v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const columnName = (i: number): string => (i >= 26 ? columnName(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + (i % 26));
+
+/** Yalnızca yazma gerektiği için OOXML doğrudan üretilir: kalın ve sabit başlık, süzgeç, sütun genişliği. */
 export async function toXlsx(table: Table) {
-  const book = new ExcelJS.Workbook();
-  const sheet = book.addWorksheet(table.title.slice(0, 31), { views: [{ state: "frozen", ySplit: 1 }] });
-  sheet.columns = table.columns.map((header, i) => ({ header, width: Math.min(40, Math.max(header.length, ...table.rows.slice(0, 200).map((r) => String(r[i] ?? "").length)) + 2) }));
-  sheet.getRow(1).font = { bold: true };
-  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: table.columns.length } };
-  for (const r of table.rows) sheet.addRow(r.map(safeCell));
-  return Buffer.from(await book.xlsx.writeBuffer());
+  const NS = "http://schemas.openxmlformats.org", head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', last = columnName(table.columns.length - 1);
+  const cell = (v: string | number | null, r: number, c: number, style = "") => v === null ? "" : typeof v === "number" ? `<c r="${columnName(c)}${r}"${style}><v>${v}</v></c>` : `<c r="${columnName(c)}${r}" t="inlineStr"${style}><is><t xml:space="preserve">${xml(String(safeCell(v)).slice(0, 32767))}</t></is></c>`;
+  const row = (cells: (string | number | null)[], r: number, style?: string) => `<row r="${r}">${cells.map((v, c) => cell(v, r, c, style)).join("")}</row>`;
+  const width = (i: number) => Math.min(40, Math.max(table.columns[i]!.length, ...table.rows.slice(0, 200).map((r) => String(r[i] ?? "").length)) + 2);
+  const sheet = `${head}<worksheet xmlns="${NS}/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${table.columns.map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${width(i)}" customWidth="1"/>`).join("")}</cols><sheetData>${row(table.columns, 1, ' s="1"')}${table.rows.map((r, i) => row(r, i + 2)).join("")}</sheetData><autoFilter ref="A1:${last}${table.rows.length + 1}"/></worksheet>`;
+  const parts: Record<string, string> = {
+    "[Content_Types].xml": `${head}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    "_rels/.rels": `${head}<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml": `${head}<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets><sheet name="${xml(table.title.replace(/[\\/?*[\]:]/g, " ").slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `${head}<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    "xl/styles.xml": `${head}<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`,
+    "xl/worksheets/sheet1.xml": sheet,
+  };
+  const zip = new ZipFile(), chunks: Buffer[] = [];
+  for (const [name, body] of Object.entries(parts)) zip.addBuffer(Buffer.from(body), name);
+  zip.end();
+  for await (const chunk of zip.outputStream) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
 }
 
 export async function toPdf(table: Table, subtitle: string) {

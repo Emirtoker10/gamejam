@@ -16,6 +16,7 @@ export function proxy(req: NextRequest) {
   headers.set("x-path", req.nextUrl.pathname + req.nextUrl.search);
   const res = NextResponse.next({ request: { headers } });
   res.headers.set("content-security-policy", csp);
+  if (process.env.APP_URL?.startsWith("https://")) res.headers.set("strict-transport-security", "max-age=63072000; includeSubDomains"); // derleme anındaki ayara bağlı kalmasın
   return res;
 }
 // API gövdeleri bu katmandan geçmez; büyük yüklemeler iki kez tamponlanmaz.

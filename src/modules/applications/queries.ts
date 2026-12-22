@@ -44,7 +44,7 @@ export async function rankedApplications(tx: Exec, event: typeof t.events.$infer
       from applications a join departments d on d.id = a.department_id join faculties fc on fc.id = d.faculty_id
       left join invitations i on i.application_id = a.id left join averages v on v.application_id = a.id
       where a.event_id = ${event.id}),
-    scored as (
+    scored as materialized ( -- süzgeç tahmini yanlış plana (iç içe döngü) yol açmasın
       select *, coalesce(average, 0) + case when grade in (${grades}) then ${cfg.gradeBonus}::numeric else 0 end
         + case when returning_applicant then ${cfg.returningBonus}::numeric else 0 end as total from base)
     select *, count(*) over ()::int as full_count from scored where ${sql.join(where, sql` and `)}
