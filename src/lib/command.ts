@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, t, type Exec, type Tx } from "@/db/client";
+import { invalidate } from "./cache";
 import { AppError, forbidden, notFound, toAppError, unauthenticated } from "./errors";
 import { roleCan, type EventRole, type Permission } from "./permissions";
 import { hit } from "./rate-limit";
@@ -82,8 +83,9 @@ export async function execute<S extends z.ZodType, R>(def: Definition<S, R>, raw
   const input = parsed.data;
 
   const undo: (() => Promise<unknown>)[] = [];
+  let eventId = "";
   try {
-    return await db.transaction(async (tx) => {
+    const output = await db.transaction(async (tx) => {
       const extra: Record<string, unknown> = {};
       const ctx = {
         tx, user, ip, userAgent, now: new Date(),
@@ -92,7 +94,6 @@ export async function execute<S extends z.ZodType, R>(def: Definition<S, R>, raw
         setSession: caller.setSession ?? (() => {}),
       } as UserCtx;
 
-      let eventId = "";
       if (def.access === "admin") {
         if (!user!.isAdmin) throw forbidden();
       } else if (typeof def.access === "object") {
@@ -112,6 +113,8 @@ export async function execute<S extends z.ZodType, R>(def: Definition<S, R>, raw
       }
       return result;
     });
+    if (eventId) invalidate(`event:${eventId}`);
+    return output;
   } catch (error) {
     await Promise.allSettled(undo.map((fn) => fn()));
     throw toAppError(error) ?? error;
