@@ -8,6 +8,7 @@ export default defineConfig({
   reporter: [["list"], ["junit", { outputFile: "test-results/e2e.xml" }], ["html", { open: "never" }]],
   globalSetup: "./tests/e2e/setup.ts",
   use: { baseURL, locale: "tr-TR", timezoneId: "Europe/Istanbul", reducedMotion: "reduce", trace: "retain-on-failure", screenshot: "only-on-failure", ...(process.env.CI ? {} : { channel: process.env.PW_CHANNEL ?? "msedge" }) },
-  projects: [{ name: "masaustu", use: { viewport: { width: 1280, height: 850 } }, testIgnore: /mobil/ }, { name: "mobil", use: { ...devices["Pixel 7"], ...(process.env.CI ? {} : { channel: process.env.PW_CHANNEL ?? "msedge" }) }, testMatch: /mobil/ }],
+  projects: [{ name: "masaustu", use: { viewport: { width: 1280, height: 850 } }, testIgnore: /mobil|sezon/ }, { name: "mobil", use: { ...devices["Pixel 7"], ...(process.env.CI ? {} : { channel: process.env.PW_CHANNEL ?? "msedge" }) }, testMatch: /mobil/ },
+    { name: "sezon", use: { actionTimeout: 6000, viewport: { width: 1280, height: 850 } }, testMatch: /sezon/, dependencies: ["masaustu", "mobil"] }],
   webServer: { command: "npx tsx scripts/e2e-server.ts", url: `${baseURL}/api/health`, timeout: 120_000, reuseExistingServer: false, stdout: "pipe" },
 });
