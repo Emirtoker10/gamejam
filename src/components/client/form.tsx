@@ -49,7 +49,7 @@ function collect(form: HTMLFormElement) {
     if (el.name.endsWith("[]") && !el.name.includes(".")) { nested[el.name.slice(0, -2)] ??= []; if (el.type !== "checkbox" || el.checked) put([el.name], el.value); }
     else if (el.name.includes(".")) {
       if (el.type === "checkbox" && !el.name.startsWith("config.")) { if (el.checked) put(el.name.split("."), "on"); }
-      else put(el.name.split("."), el.type === "checkbox" ? el.checked : el.name.startsWith("config.") && el.type === "number" ? Number(el.value) : el.value);
+      else put(el.name.split("."), el.dataset.json !== undefined ? JSON.parse(el.value) : el.type === "checkbox" ? el.checked : el.name.startsWith("config.") && el.type === "number" ? Number(el.value) : el.value);
     } else if (el.type === "checkbox") { if (el.checked) out.append(el.name, "on"); }
     else if (el.type === "file") { if (el.files?.[0]) out.append(el.name, el.files[0]); }
     else out.append(el.name, el.value);
@@ -149,7 +149,7 @@ export function Rows({ name, columns, initial, blank, sum, fixed }: { name: stri
   const move = (i: number, d: number) => { const a = [...rows], [x] = a.splice(i, 1); a.splice(i + d, 0, x!); set(a); };
   const total = sum ? rows.reduce((s, r) => s + Number(r[sum] ?? 0), 0) : 0, error = useError(name);
   return (
-    <div className="editor"><input type="hidden" name={name} value={JSON.stringify(rows)} />
+    <div className="editor"><input type="hidden" name={name} data-json value={JSON.stringify(rows)} />
       {rows.map((r, i) => <div className="r" key={i}>
         {columns.map((c) => c.type === "check" ? <label key={c.key} className="check"><input type="checkbox" checked={Boolean(r[c.key])} onChange={(e) => edit(i, c.key, e.target.checked)} />{c.label || String(r.label)}</label> :
           <label key={c.key} className={c.wide ? "w" : ""}>{c.label}{c.type === "select" ? <select value={String(r[c.key])} onChange={(e) => edit(i, c.key, e.target.value)}>{c.options!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select> :
