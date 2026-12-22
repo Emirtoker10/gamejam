@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { db, t } from "@/db/client";
+import { db, t, ref } from "@/db/client";
 import { cached } from "@/lib/cache";
 import { makeMotif, type Motif } from "../teams/motif";
 import { eventStats, type EventStats } from "./archive";
@@ -18,10 +18,10 @@ export async function publicEvents(f: { q?: string; year?: string; archived?: bo
     id: t.events.id, slug: t.events.slug, name: t.events.name, year: t.events.year, tagline: t.events.tagline, location: t.events.location, status: t.events.status,
     applyOpensAt: t.events.applyOpensAt, applyClosesAt: t.events.applyClosesAt, campStartsAt: t.events.campStartsAt, campEndsAt: t.events.campEndsAt, jamStartsAt: t.events.jamStartsAt, jamEndsAt: t.events.jamEndsAt, juryDueAt: t.events.juryDueAt, resultsAt: t.events.resultsAt,
     ground: t.eventThemes.ground, accent: t.eventThemes.accent, thread: t.eventThemes.thread, font: t.eventThemes.font,
-    games: sql<number>`(select count(*)::int from games g where g.event_id = ${t.events.id} and g.status = 'published')`,
+    games: sql<number>`(select count(*)::int from games g where g.event_id = ${ref(t.events.id)} and g.status = 'published')`,
   }).from(t.events).innerJoin(t.eventThemes, eq(t.eventThemes.eventId, t.events.id)).where(and(
     eq(t.events.isListed, true), f.archived ? eq(t.events.status, "archived") : eq(t.events.status, "published"),
-    q ? or(ilike(t.events.name, `%${q}%`), ilike(t.events.tagline, `%${q}%`), sql`exists (select 1 from games g where g.event_id = ${t.events.id} and g.status = 'published' and g.title ilike ${`%${q}%`})`) : undefined,
+    q ? or(ilike(t.events.name, `%${q}%`), ilike(t.events.tagline, `%${q}%`), sql`exists (select 1 from games g where g.event_id = ${ref(t.events.id)} and g.status = 'published' and g.title ilike ${`%${q}%`})`) : undefined,
     f.year && /^\d{4}$/.test(f.year) ? eq(t.events.year, Number(f.year)) : undefined,
   )).orderBy(desc(t.events.year), desc(t.events.createdAt));
 }
@@ -40,9 +40,9 @@ export const publicEventData = (event: EventRow, theme: ThemeRow) => cached(`eve
     db.select({ id: t.users.id, name: t.users.name, title: t.users.title, avatar: t.users.avatarFileId, role: t.eventMembers.role }).from(t.eventMembers).innerJoin(t.users, eq(t.users.id, t.eventMembers.userId))
       .where(and(eq(t.eventMembers.eventId, eventId), eq(t.eventMembers.isActive, true), inArray(t.eventMembers.role, [...SORT_ROLE]))).orderBy(asc(t.eventMembers.role), asc(t.users.name)),
     db.select({ id: t.trainings.id, title: t.trainings.title, description: t.trainings.description, startsAt: t.trainings.startsAt, location: t.trainings.location, minutes: t.trainings.plannedMinutes,
-      staff: sql<string[]>`coalesce((select json_agg(u.name order by s.role desc, u.name) from training_staff s join users u on u.id = s.user_id where s.training_id = ${t.trainings.id}), '[]'::json)` }).from(t.trainings).where(eq(t.trainings.eventId, eventId)).orderBy(asc(t.trainings.startsAt)),
+      staff: sql<string[]>`coalesce((select json_agg(u.name order by s.role desc, u.name) from training_staff s join users u on u.id = s.user_id where s.training_id = ${ref(t.trainings.id)}), '[]'::json)` }).from(t.trainings).where(eq(t.trainings.eventId, eventId)).orderBy(asc(t.trainings.startsAt)),
     db.select({ id: t.teams.id, name: t.teams.name, slug: t.teams.slug, about: t.teams.about, logo: t.teams.logoFileId,
-      members: sql<string[]>`coalesce((select json_agg(u.name order by u.name) from team_members m join users u on u.id = m.user_id where m.team_id = ${t.teams.id} and m.left_at is null), '[]'::json)` }).from(t.teams).where(eq(t.teams.eventId, eventId)).orderBy(asc(t.teams.name)),
+      members: sql<string[]>`coalesce((select json_agg(u.name order by u.name) from team_members m join users u on u.id = m.user_id where m.team_id = ${ref(t.teams.id)} and m.left_at is null), '[]'::json)` }).from(t.teams).where(eq(t.teams.eventId, eventId)).orderBy(asc(t.teams.name)),
     db.select().from(t.faqs).where(eq(t.faqs.eventId, eventId)).orderBy(asc(t.faqs.position)),
     db.select({ id: t.sponsors.id, name: t.sponsors.name, url: t.sponsors.url, tier: t.sponsors.tier, logo: t.sponsors.logoFileId }).from(t.sponsors).where(eq(t.sponsors.eventId, eventId)).orderBy(asc(t.sponsors.tier), asc(t.sponsors.name)),
     db.select({ id: t.games.id, slug: t.games.slug, title: t.games.title, genre: t.games.genre, cover: t.games.coverFileId, team: t.teams.name, teamId: t.teams.id }).from(t.games).innerJoin(t.teams, eq(t.teams.id, t.games.teamId)).where(and(eq(t.games.eventId, eventId), eq(t.games.status, "published"))).orderBy(asc(t.games.title)),

@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { db, t } from "@/db/client";
+import { db, t, ref } from "@/db/client";
 
 export async function listTrainings(eventId: string) {
   const [rows, staff] = await Promise.all([
@@ -31,7 +31,7 @@ export async function sessionDetail(eventId: string, sessionId: string) {
   const [people, history] = await Promise.all([
     db.select({ userId: t.users.id, name: t.users.name, status: t.attendance.status, method: t.attendance.method, note: t.attendance.note, at: t.attendance.at }).from(t.eventMembers).innerJoin(t.users, eq(t.users.id, t.eventMembers.userId))
       .leftJoin(t.attendance, and(eq(t.attendance.userId, t.users.id), eq(t.attendance.sessionId, sessionId))).where(and(eq(t.eventMembers.eventId, eventId), eq(t.eventMembers.role, "participant"), eq(t.eventMembers.isActive, true))).orderBy(asc(t.users.name)),
-    db.select({ h: t.attendanceHistory, name: t.users.name, by: sql<string | null>`(select name from users b where b.id = ${t.attendanceHistory.byId})` }).from(t.attendanceHistory).innerJoin(t.users, eq(t.users.id, t.attendanceHistory.userId)).where(eq(t.attendanceHistory.sessionId, sessionId)).orderBy(desc(t.attendanceHistory.at)).limit(50),
+    db.select({ h: t.attendanceHistory, name: t.users.name, by: sql<string | null>`(select name from users b where b.id = ${ref(t.attendanceHistory.byId)})` }).from(t.attendanceHistory).innerJoin(t.users, eq(t.users.id, t.attendanceHistory.userId)).where(eq(t.attendanceHistory.sessionId, sessionId)).orderBy(desc(t.attendanceHistory.at)).limit(50),
   ]);
   return { session: row.s, title: row.title, trainingId: row.trainingId, people, history };
 }

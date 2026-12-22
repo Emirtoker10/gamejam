@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { db, t } from "@/db/client";
+import { db, t, ref } from "@/db/client";
 import { deadlineFor, juryVersions } from "../jam/commands";
 
 /** Jürinin değerlendireceği oyunlar: süresi dolmuş ve teslim edilmiş olanlar, yalnızca kendi durumuyla. */
@@ -22,7 +22,7 @@ export async function juryGame(event: typeof t.events.$inferSelect, gameId: stri
 export async function juryProgress(eventId: string) {
   const [jurors, games, reviews, awards, results] = await Promise.all([
     db.select({ id: t.users.id, name: t.users.name }).from(t.eventMembers).innerJoin(t.users, eq(t.users.id, t.eventMembers.userId)).where(and(eq(t.eventMembers.eventId, eventId), eq(t.eventMembers.role, "jury"), eq(t.eventMembers.isActive, true))).orderBy(asc(t.users.name)),
-    db.select({ id: t.games.id, title: t.games.title, versions: sql<number>`(select count(*)::int from game_versions v where v.game_id = ${t.games.id})` }).from(t.games).where(eq(t.games.eventId, eventId)).orderBy(asc(t.games.title)),
+    db.select({ id: t.games.id, title: t.games.title, versions: sql<number>`(select count(*)::int from game_versions v where v.game_id = ${ref(t.games.id)})` }).from(t.games).where(eq(t.games.eventId, eventId)).orderBy(asc(t.games.title)),
     db.select({ id: t.juryReviews.id, gameId: t.juryReviews.gameId, jurorId: t.juryReviews.jurorId, status: t.juryReviews.status }).from(t.juryReviews).innerJoin(t.games, eq(t.games.id, t.juryReviews.gameId)).where(eq(t.games.eventId, eventId)),
     db.select().from(t.awards).where(eq(t.awards.eventId, eventId)).orderBy(asc(t.awards.position)),
     db.select().from(t.results).where(eq(t.results.eventId, eventId)),

@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
-import { db, t } from "@/db/client";
+import { db, t, ref } from "@/db/client";
 
 export const activeMembers = (eventId: string) => db.select({ teamId: t.teamMembers.teamId, userId: t.users.id, name: t.users.name, category: t.teamMembers.category, duty: t.teamMembers.duty }).from(t.teamMembers)
   .innerJoin(t.users, eq(t.users.id, t.teamMembers.userId)).where(and(eq(t.teamMembers.eventId, eventId), isNull(t.teamMembers.leftAt))).orderBy(asc(t.teamMembers.category), asc(t.users.name));
@@ -36,15 +36,15 @@ export async function gameOf(teamId: string) {
 export async function manageTeams(eventId: string) {
   const [teams, members, people, runs, changes] = await Promise.all([
     db.select({ team: t.teams, workspace: t.workspaces.name, game: t.games.title, gameId: t.games.id, gameStatus: t.games.status, finalVersionId: t.games.finalVersionId,
-      versions: sql<number>`(select count(*)::int from game_versions v where v.game_id = ${t.games.id})`, lastVersionAt: sql<string | null>`(select max(submitted_at) from game_versions v where v.game_id = ${t.games.id})`,
-      devlogs: sql<number>`(select count(*)::int from devlogs d where d.team_id = ${t.teams.id})`, tasksDone: sql<number>`(select count(*)::int from team_tasks k where k.team_id = ${t.teams.id} and k.status = 'done')`, tasks: sql<number>`(select count(*)::int from team_tasks k where k.team_id = ${t.teams.id})`,
-      openSupport: sql<number>`(select count(*)::int from support_requests s where s.team_id = ${t.teams.id} and s.status <> 'resolved')`,
+      versions: sql<number>`(select count(*)::int from game_versions v where v.game_id = ${ref(t.games.id)})`, lastVersionAt: sql<string | null>`(select max(submitted_at) from game_versions v where v.game_id = ${ref(t.games.id)})`,
+      devlogs: sql<number>`(select count(*)::int from devlogs d where d.team_id = ${ref(t.teams.id)})`, tasksDone: sql<number>`(select count(*)::int from team_tasks k where k.team_id = ${ref(t.teams.id)} and k.status = 'done')`, tasks: sql<number>`(select count(*)::int from team_tasks k where k.team_id = ${ref(t.teams.id)})`,
+      openSupport: sql<number>`(select count(*)::int from support_requests s where s.team_id = ${ref(t.teams.id)} and s.status <> 'resolved')`,
     }).from(t.teams).leftJoin(t.workspaces, eq(t.workspaces.id, t.teams.workspaceId)).leftJoin(t.games, eq(t.games.teamId, t.teams.id)).where(eq(t.teams.eventId, eventId)).orderBy(asc(t.teams.name)),
     activeMembers(eventId),
-    db.select({ userId: t.users.id, name: t.users.name, category: t.eventMembers.category, hasInputs: sql<boolean>`exists (select 1 from creative_inputs c where c.event_id = ${t.eventMembers.eventId} and c.user_id = ${t.users.id})` }).from(t.eventMembers).innerJoin(t.users, eq(t.users.id, t.eventMembers.userId))
+    db.select({ userId: t.users.id, name: t.users.name, category: t.eventMembers.category, hasInputs: sql<boolean>`exists (select 1 from creative_inputs c where c.event_id = ${ref(t.eventMembers.eventId)} and c.user_id = ${ref(t.users.id)})` }).from(t.eventMembers).innerJoin(t.users, eq(t.users.id, t.eventMembers.userId))
       .where(and(eq(t.eventMembers.eventId, eventId), eq(t.eventMembers.role, "participant"), eq(t.eventMembers.isActive, true))).orderBy(asc(t.users.name)),
     db.select({ run: t.teamRuns, by: t.users.name }).from(t.teamRuns).leftJoin(t.users, eq(t.users.id, t.teamRuns.byId)).where(eq(t.teamRuns.eventId, eventId)).orderBy(desc(t.teamRuns.at)).limit(10),
-    db.select({ c: t.teamChanges, name: t.users.name, by: sql<string | null>`(select name from users b where b.id = ${t.teamChanges.byId})` }).from(t.teamChanges).innerJoin(t.users, eq(t.users.id, t.teamChanges.userId)).where(eq(t.teamChanges.eventId, eventId)).orderBy(desc(t.teamChanges.at)).limit(30),
+    db.select({ c: t.teamChanges, name: t.users.name, by: sql<string | null>`(select name from users b where b.id = ${ref(t.teamChanges.byId)})` }).from(t.teamChanges).innerJoin(t.users, eq(t.users.id, t.teamChanges.userId)).where(eq(t.teamChanges.eventId, eventId)).orderBy(desc(t.teamChanges.at)).limit(30),
   ]);
   return { teams: teams.map((x) => ({ ...x, members: members.filter((m) => m.teamId === x.team.id) })), people: people.map((p) => ({ ...p, teamId: members.find((m) => m.userId === p.userId)?.teamId ?? null })), runs, changes };
 }

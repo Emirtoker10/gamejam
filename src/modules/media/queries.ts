@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
-import { t, type Exec } from "@/db/client";
+import { t, type Exec, ref } from "@/db/client";
 import { trDate } from "@/lib/input";
 
 export type PostFilters = { eventId?: string; albumId?: string; day?: string; publicOnly: boolean; viewerId?: string | null; includeHidden?: boolean; page?: number; pageSize?: number };
@@ -15,10 +15,10 @@ export async function listPosts(tx: Exec, f: PostFilters) {
   const rows = await tx.select({
     id: t.posts.id, eventId: t.posts.eventId, caption: t.posts.caption, kind: t.posts.kind, fileId: t.posts.fileId, thumbFileId: t.posts.thumbFileId, visibility: t.posts.visibility, isHidden: t.posts.isHidden,
     createdAt: t.posts.createdAt, authorId: t.posts.authorId, author: t.users.name, album: t.albums.title, width: t.files.width, height: t.files.height,
-    likes: sql<number>`(select count(*)::int from likes l where l.post_id = ${t.posts.id})`,
-    liked: f.viewerId ? sql<boolean>`exists (select 1 from likes l where l.post_id = ${t.posts.id} and l.user_id = ${f.viewerId})` : sql<boolean>`false`,
-    openReports: sql<number>`(select count(*)::int from reports r where r.post_id = ${t.posts.id} and r.resolved_at is null)`,
-    tags: sql<string[]>`coalesce((select json_agg(coalesce(u.name, tm.name)) from post_tags pt left join users u on u.id = pt.user_id left join teams tm on tm.id = pt.team_id where pt.post_id = ${t.posts.id}), '[]'::json)`,
+    likes: sql<number>`(select count(*)::int from likes l where l.post_id = ${ref(t.posts.id)})`,
+    liked: f.viewerId ? sql<boolean>`exists (select 1 from likes l where l.post_id = ${ref(t.posts.id)} and l.user_id = ${f.viewerId})` : sql<boolean>`false`,
+    openReports: sql<number>`(select count(*)::int from reports r where r.post_id = ${ref(t.posts.id)} and r.resolved_at is null)`,
+    tags: sql<string[]>`coalesce((select json_agg(coalesce(u.name, tm.name)) from post_tags pt left join users u on u.id = pt.user_id left join teams tm on tm.id = pt.team_id where pt.post_id = ${ref(t.posts.id)}), '[]'::json)`,
   }).from(t.posts).innerJoin(t.users, eq(t.users.id, t.posts.authorId)).innerJoin(t.files, eq(t.files.id, t.posts.fileId)).leftJoin(t.albums, eq(t.albums.id, t.posts.albumId))
     .where(where).orderBy(desc(t.posts.createdAt)).limit(size + 1).offset(((f.page ?? 1) - 1) * size);
   const page = rows.slice(0, size);
