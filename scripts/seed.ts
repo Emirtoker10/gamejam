@@ -1,5 +1,6 @@
 import "./env";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { readFile } from "node:fs/promises";
 import { asc, eq, sql } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
@@ -230,5 +231,5 @@ await runJobs(50);
 
 const accounts = [["Sistem yöneticisi", admin], ["Organizatör", org], ["Eğitmen", teachers[0]!], ["Yardımcı eğitmen", helpers[0]!], ["Jüri", jurors[0]!], ["Katılımcı", me], ["Aday (başvurmamış)", applicant]] as const;
 const text = `Örnek veri hazır (${Math.round((Date.now() - started) / 1000)} sn).\n\n${accounts.map(([r, u]) => `${r.padEnd(20)} ${u.email}`).join("\n")}\n\nHepsinin parolası: ${secret}\n`;
-mkdirSync(".data", { recursive: true }); writeFileSync(".data/demo-hesaplar.txt", text); console.log(`${text}\nBu bilgiler .data/demo-hesaplar.txt dosyasında (depoya girmez).`);
+const target = process.env.SEED_ACCOUNTS || ".data/demo-hesaplar.txt"; mkdirSync(".data", { recursive: true }); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, text); console.log(`${text}\nBu bilgiler ${target} dosyasında (depoya girmez).`);
 await pool.end();
