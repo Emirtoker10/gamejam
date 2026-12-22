@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "tsx scripts/dev.ts",
+    "prebuild": "tsx scripts/env.ts",
     "build": "next build",
     "start": "next start",
     "worker": "tsx --conditions=react-server src/worker/index.ts",
