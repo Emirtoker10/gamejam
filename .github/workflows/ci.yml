@@ -1,0 +1,32 @@
+name: ci
+on: { push: { branches: [main] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  denetim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm audit --omit=dev --audit-level=moderate
+  testler:
+    runs-on: ubuntu-latest
+    services:
+      db: { image: "postgres:17-alpine", env: { POSTGRES_USER: ilmek, POSTGRES_PASSWORD: ilmek, POSTGRES_DB: ilmek }, ports: ["54329:5432"], options: "--health-cmd pg_isready --health-interval 5s --health-retries 10" }
+    env: { DATABASE_URL: "postgres://ilmek:ilmek@localhost:54329/ilmek", APP_URL: "http://localhost:3000", APP_SECRET: ci-icin-uretilmis-gizli-olmayan-deger-000, STUDENT_EMAIL_DOMAINS: "ogr.balikesir.edu.tr,ogr.ilmek.test", CI_DATABASE: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run test:integration
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: PGPASSWORD=ilmek createdb -h localhost -p 54329 -U ilmek ilmek_e2e
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: raporlar, path: "test-results\nplaywright-report" }
