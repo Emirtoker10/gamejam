@@ -6,7 +6,7 @@ import QRCode from "qrcode";
 import type { t } from "@/db/client";
 import { env } from "@/lib/env";
 import { fmtDate } from "@/lib/format";
-import { makeMotif } from "../teams/motif";
+import { makeSprite } from "../teams/sprite";
 
 const FONT_DIR = path.join(process.cwd(), "node_modules/dejavu-fonts-ttf/ttf");
 export async function loadFonts(pdf: PDFDocument) {
@@ -29,8 +29,8 @@ export function wrapText(text: string, font: PDFFont, size: number, width: numbe
   return lines;
 }
 
-function motif(page: PDFPage, seed: string, colors: string[], ground: string, x: number, y: number, cell: number) {
-  const m = makeMotif(seed, colors, ground);
+function sprite(page: PDFPage, seed: string, colors: string[], ground: string, x: number, y: number, cell: number) {
+  const m = makeSprite(seed, colors, ground);
   m.cells.forEach((c, i) => { if (c) page.drawRectangle({ x: x + (i % m.size) * cell, y: y + (m.size - 1 - Math.floor(i / m.size)) * cell, width: cell + 0.2, height: cell + 0.2, color: color(m.palette[c]!) }); });
 }
 
@@ -43,8 +43,8 @@ export async function certificatePdf(cert: typeof t.certificates.$inferSelect) {
   const page = pdf.addPage([W, H]);
   page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: rgb(1, 1, 1) });
   page.drawRectangle({ x: 0, y: 0, width: band, height: H, color: color(s.ground) });
-  // Kişiye özgü motif: belge numarasından türetilir, üç kez dokunur.
-  for (let i = 0; i < 3; i++) motif(page, `${cert.number}:${i % 2}`, [s.accent, s.thread], s.ground, 27, 30 + i * 182, 8);
+  // Kişiye özgü karakter: belge numarasından türetilir, üç kez çizilir.
+  for (let i = 0; i < 3; i++) sprite(page, `${cert.number}:${i % 2}`, [s.accent, s.thread], s.ground, 27, 30 + i * 182, 8);
   const x = band + 56, width = W - x - 56, ink = rgb(0.1, 0.12, 0.2), soft = rgb(0.35, 0.38, 0.45);
   page.drawText("BALIKESİR ÜNİVERSİTESİ", { x, y: H - 84, size: 11, font: regular, color: soft });
   page.drawText(s.title, { x, y: H - 128, size: 28, font: bold, color: ink });

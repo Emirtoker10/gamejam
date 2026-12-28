@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { send } from "./form";
 
 export function ThemeToggle({ nonce: _n }: { nonce?: string }) {
@@ -12,11 +13,11 @@ export function ThemeToggle({ nonce: _n }: { nonce?: string }) {
 }
 
 export type NavItem = { href: string; label: string } | { group: string };
-export function SideNav({ items, label }: { items: NavItem[]; label: string }) {
+export function SideNav({ items, label, children }: { items: NavItem[]; label: string; children?: ReactNode }) {
   const path = usePathname(), ref = useRef<HTMLUListElement>(null);
   const current = items.filter((i): i is { href: string; label: string } => "href" in i && (path === i.href || path.startsWith(`${i.href}/`))).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   useEffect(() => { const el = ref.current?.querySelector<HTMLElement>('[aria-current="page"]'); if (el && ref.current) ref.current.scrollLeft = el.offsetLeft - 16; }, [current]);
-  return <nav className="side" aria-label={label}><ul ref={ref}>{items.map((i) => "group" in i ? <li key={i.group} className="group">{i.group}</li> : <li key={i.href}><Link href={i.href} prefetch={false} aria-current={current === i.href ? "page" : undefined}>{i.label}</Link></li>)}</ul></nav>;
+  return <nav className="side" aria-label={label}><ul ref={ref}>{items.map((i) => "group" in i ? <li key={i.group} className="group">{i.group}</li> : <li key={i.href}><Link href={i.href} prefetch={false} aria-current={current === i.href ? "page" : undefined}>{i.label}</Link></li>)}</ul>{children}</nav>;
 }
 
 export function Countdown({ to, serverNow }: { to: string; serverNow: number }) {

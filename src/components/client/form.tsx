@@ -68,6 +68,8 @@ export function CommandForm({ command, values = {}, submit = "Kaydet", children,
   const [state, set] = useState<{ errors: Errors; error: string; pending: boolean; progress: number | null }>({ errors: {}, error: "", pending: false, progress: null });
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
+  // Odak, hata alanları ekrana işlendikten sonra ilk hataya gider.
+  useEffect(() => { if (state.error) form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')?.focus(); }, [state.error, state.errors]);
 
   async function go() {
     if (state.pending) return;
@@ -85,7 +87,6 @@ export function CommandForm({ command, values = {}, submit = "Kaydet", children,
     if (status === 401 && !command.startsWith("auth.")) { router.push(`/giris?devam=${encodeURIComponent(location.pathname)}`); return; }
     set({ errors: data.fields ?? {}, error: data.error ?? "İşlem tamamlanamadı.", pending: false, progress: null });
     if (!children) toast(data.error ?? "İşlem tamamlanamadı.", true);
-    requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')?.focus());
   }
   return (
     <FormCtx.Provider value={{ errors: state.errors, pending: state.pending }}>

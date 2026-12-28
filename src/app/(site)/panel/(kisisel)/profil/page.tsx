@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Profil ve güvenlik" };
 const device = (ua: string | null) => { const u = ua ?? ""; const b = /Edg/.test(u) ? "Edge" : /Chrome/.test(u) ? "Chrome" : /Firefox/.test(u) ? "Firefox" : /Safari/.test(u) ? "Safari" : "Tarayıcı"; const os = /Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) ? "iOS" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "macOS" : /Linux/.test(u) ? "Linux" : ""; return [b, os].filter(Boolean).join(", "); };
 export default async function Page() {
   const user = await requireUser(), [p, sessions] = await Promise.all([profileOf(user.id), sessionsOf(user.id)]);
-  return <div className="stack loose"><PageHead title="Profil ve güvenlik" action={<Action command="auth.logout" values={{}}>Çıkış yap</Action>}>{p.email}</PageHead>
+  return <div className="stack loose"><PageHead title="Profil ve güvenlik">{p.email}</PageHead>
     <section className="card"><h2>Profil</h2><CommandForm command="profile.update"><div className="cols"><Field name="name" label="Ad soyad" defaultValue={p.name} autoComplete="name" required /><Field name="title" label="Unvan" defaultValue={p.title ?? ""} placeholder="Örn. Oyun geliştirici" /></div>
       <Field name="phone" label="Telefon" type="tel" defaultValue={p.phone ?? ""} hint="Genel sayfalarda gösterilmez." /><Area name="bio" label="Hakkında" defaultValue={p.bio ?? ""} maxLength={1000} />
       <div className="cols"><Field name="githubUrl" label="GitHub" type="url" defaultValue={p.githubUrl ?? ""} /><Field name="portfolioUrl" label="Portfolyo" type="url" defaultValue={p.portfolioUrl ?? ""} /></div><Field name="avatar" label="Fotoğraf" type="file" accept="image/png,image/jpeg,image/webp" /></CommandForm></section>

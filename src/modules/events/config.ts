@@ -53,8 +53,9 @@ export const SECTIONS = {
 } as const;
 export type SectionKey = keyof typeof SECTIONS;
 export type ThemeLayout = { hero: "weave" | "cover" | "plain"; sections: { key: SectionKey; on: boolean }[] };
+// "weave" anahtarı kayıtlı temalarda durduğu için korunur; arayüzdeki adı "Kamp sahnesi"dir.
 export const defaultLayout = (): ThemeLayout => ({
   hero: "weave", sections: (Object.keys(SECTIONS) as SectionKey[]).map((key) => ({ key, on: true })),
 });
-export const FONTS = { handjet: "Handjet (düğümlü)", onest: "Onest (sade)", serif: "Serif (klasik)", mono: "Mono (teknik)" } as const;
+export const FONTS = { gabarito: "Gabarito (yuvarlak)", handjet: "Handjet (piksel)", onest: "Onest (sade)", serif: "Serif (klasik)", mono: "Mono (teknik)" } as const;
 export type FontKey = keyof typeof FONTS;
