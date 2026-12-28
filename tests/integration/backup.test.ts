@@ -4,7 +4,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, t } from "@/db/client";
-import { readStored } from "@/lib/storage";
+import { readStored } from "@/lib/blob";
 import { backup, restore } from "../../scripts/backup-lib";
 import { apply, event, hours, user } from "./helpers";
 
@@ -19,7 +19,7 @@ describe("Yedekleme ve geri yükleme", () => {
     await db.update(t.events).set({ status: "archived", archivedAt: hours(0) }).where(eq(t.events.id, e.id));
     const [app] = await db.select().from(t.applications).where(eq(t.applications.id, applicationId)), [f] = await db.select().from(t.files).where(eq(t.files.id, app!.transcriptFileId!)), content = await readStored(f!.storageKey);
     const target = path.join(dir, "a.ilmek"), taken = await backup({ ...base, target });
-    expect(taken.rows).toBeGreaterThan(10); expect(taken.files).toBe(1);
+    expect(taken.rows).toBeGreaterThan(10); if (process.env.STORAGE_DRIVER === "db") expect(taken.tables.file_blobs).toBe(1); else expect(taken.files).toBe(1);
     const raw = await readFile(target); expect(raw.includes(Buffer.from(app!.email))).toBe(false); // şifreli
 
     await user("Sonradan Eklenen");
@@ -35,6 +35,6 @@ describe("Yedekleme ve geri yükleme", () => {
     const [again] = await db.select().from(t.applications).where(eq(t.applications.id, applicationId)); expect(again).toEqual(app);
     expect((await readStored(f!.storageKey)).equals(content)).toBe(true);
     await expect(db.update(t.events).set({ name: "Değişti" }).where(eq(t.events.id, e.id))).rejects.toThrow(); // arşiv kilidi yine açık
-    await rm(back.previousStorage!, { recursive: true, force: true });
+    if (back.previousStorage) await rm(back.previousStorage, { recursive: true, force: true });
   });
 });

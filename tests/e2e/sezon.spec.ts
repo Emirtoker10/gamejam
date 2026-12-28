@@ -83,7 +83,8 @@ test("bir sezon baştan sona yalnızca ekranlardan yürür", async ({ browser })
     await jur.goto(`/etkinlik/${slug}/oyun/${g!.slug}`); await press(jur, "votes.cast");
     await shift("jury_due_at = now() - interval '2 minutes', voting_closes_at = now() - interval '1 minute'");
     await org.goto(`${y}/juri`); await press(org, "results.finalize"); await shift("results_at = now() - interval '1 second'");
-    await expect.poll(async () => (await sql("select announced_at from results where event_id = $1", [e!.id]))[0]?.announced_at ?? null, { timeout: 45_000, intervals: [1000] }).not.toBeNull();
+    // Sürekli işleyicisi olmayan barındırmada zamanlı işleri ziyaretçi tetikler.
+    await expect.poll(async () => { await fetch("http://localhost:3100/"); return (await sql("select announced_at from results where event_id = $1", [e!.id]))[0]?.announced_at ?? null; }, { timeout: 45_000, intervals: [1000] }).not.toBeNull();
   });
 
   await test.step("belge, arşiv, kalıcı sayfa", async () => {

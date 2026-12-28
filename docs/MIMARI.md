@@ -63,3 +63,15 @@ Erişim kuralını yazmayan komut derlenmez. Etkinlik kimliği istemciden değil
 ## Önbellek
 
 Yayımlanmış etkinlik verisi ve panolar süreç belleğinde kısa süre tutulur; aynı anda gelen istekler tek sorguyu paylaşır. Komut bitince ilgili etkinliğin önbelleği düşer. Genel görseller tarayıcıda, özel dosyalar yalnızca kullanıcının kendi önbelleğinde kalır.
+
+## Barındırma seçimi
+
+Uygulama iki düzende çalışır; iş kodu aynıdır, fark `src/lib/blob.ts` ve `src/lib/background.ts` içinde kalır.
+
+| | Kendi sunucusu (Docker) | Vercel ve Neon |
+|---|---|---|
+| Dosya içeriği | Kalıcı disk | `file_blobs` tablosu, 512 KB'lık parçalar |
+| Arka plan işleri | Ayrı işleyici süreci | İsteğin ardından (`after`), ayrıca günlük zamanlayıcı |
+| Büyük yükleme | 100 MB | 19 MB |
+
+Ayrı bir dosya servisi yerine veritabanı seçildi: tek hizmet yeter, dosya ile kaydı aynı transaction'da yazılır ve özel dosyaların genel adresi hiç olmaz. Bedeli, veritabanı kotasını kullanmasıdır. Birden çok süreç zamanlanmış işleri aynı anda yürütmesin diye veritabanında 30 saniyelik kilit alınır.

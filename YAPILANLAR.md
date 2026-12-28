@@ -40,7 +40,7 @@ Next.js, React, TypeScript, PostgreSQL ve Drizzle ORM. Gerekçeleri [mimari belg
 
 | Test | Sonuç |
 |---|---|
-| İş kuralları ve veritabanı | 196 geçti |
+| İş kuralları ve veritabanı | 198 geçti |
 | Gerçek tarayıcı | 27 geçti |
 | Kritik kabul senaryoları | 24 senaryonun hepsi testlerle karşılanıyor |
 | Başarım | 25 eş zamanlı kullanıcıda geçti |
@@ -58,7 +58,7 @@ Site http://localhost:3000 adresinde açılır. Demo hesaplar ve parola `.data/d
 ## Eksikler
 
 - [x] Tasarım yenilendi: "Körfezde kamp" görünümü ve Kırk Sekiz adı.
-- [ ] Site internette değil. Teslimde HTTPS ile açılan bir adres isteniyor.
+- [ ] Site internette değil. Kod Vercel ve Neon için hazır, hesap bağlanıp yayınlanacak.
 - [ ] Gerçek e-posta gönderimi denenmedi. Kodu hazır, e-posta hesabı bağlı değil; iletiler dosyaya yazılıyor.
 - [ ] QR yoklama gerçek telefonla denenmedi.
 - [ ] Docker ile kurulum hiç çalıştırılmadı.

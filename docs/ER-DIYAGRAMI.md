@@ -1,7 +1,7 @@
 <!-- Bu dosya `npm run docs:api` ile koddan üretilir. -->
 # Veritabanı
 
-68 tablo. Diyagramlar okunabilsin diye alanlara bölündü; alanlar arası yabancı anahtarlar sonda listelenir. Şema: `src/db/schema.ts`, veritabanı kuralları ve arşiv kilidi: `src/db/migrations/0001_guards.sql`.
+69 tablo. Diyagramlar okunabilsin diye alanlara bölündü; alanlar arası yabancı anahtarlar sonda listelenir. Şema: `src/db/schema.ts`, veritabanı kuralları ve arşiv kilidi: `src/db/migrations/0001_guards.sql`.
 
 ## Kimlik ve sistem
 
@@ -670,6 +670,11 @@ erDiagram
     uuid equipment_id FK
     uuid team_id FK
     integer quantity
+  }
+  file_blobs {
+    text key
+    integer part
+    bytea data
   }
   github_snapshots {
     uuid application_id PK

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, t } from "@/db/client";
 import { notFound } from "@/lib/errors";
 import { attachment, route } from "@/lib/http";
-import { streamStored } from "@/lib/storage";
+import { streamStored } from "@/lib/blob";
 import { canReadVersion } from "@/modules/files/access";
 
 /** Oyun dosyası yalnızca indirme olarak verilir; sunucuda hiçbir zaman çalıştırılmaz. */

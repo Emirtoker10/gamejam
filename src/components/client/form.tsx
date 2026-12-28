@@ -27,7 +27,7 @@ export function send(command: string, body: FormData, onProgress?: (p: number) =
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/api/v1/${command.replace(".", "/")}`);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100));
-    xhr.onload = () => { try { ok({ status: xhr.status, data: JSON.parse(xhr.responseText) }); } catch { ok({ status: xhr.status, data: { error: "Sunucu yanıtı okunamadı." } }); } };
+    xhr.onload = () => { try { ok({ status: xhr.status, data: JSON.parse(xhr.responseText) }); } catch { ok({ status: xhr.status, data: { error: xhr.status === 413 ? "Dosya bu site için çok büyük." : "Sunucu yanıtı okunamadı." } }); } };
     xhr.onerror = () => ok({ status: 0, data: { error: "Bağlantı kurulamadı. İnternetinizi kontrol edip tekrar deneyin." } });
     xhr.send(body);
   });

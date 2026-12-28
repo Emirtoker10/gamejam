@@ -30,7 +30,8 @@ export async function backup(o: { url: string; storage: string; secret: string; 
     for (const name of await tables(c)) {
       await c.query(`declare cur no scroll cursor for select to_jsonb(x)::text as j from ${q(name)} x`);
       sum.tables[name] = 0;
-      for (;;) { const { rows } = await c.query<{ j: string }>("fetch 500 from cur"); if (!rows.length) break; for (const r of rows) yield `{"k":"row","t":${JSON.stringify(name)},"r":${r.j}}\n`; sum.tables[name] += rows.length; sum.rows += rows.length; }
+      const step = name === "file_blobs" ? 10 : 500; // dosya parçaları büyüktür
+      for (;;) { const { rows } = await c.query<{ j: string }>(`fetch ${step} from cur`); if (!rows.length) break; for (const r of rows) yield `{"k":"row","t":${JSON.stringify(name)},"r":${r.j}}\n`; sum.tables[name] += rows.length; sum.rows += rows.length; }
       await c.query("close cur");
     }
     await c.query("commit");
@@ -63,18 +64,21 @@ export async function restore(o: { url: string; storage: string; secret: string;
     if (users!.n && !o.overwrite) throw new Error("Hedef veritabanı boş değil. Üzerine yazmak için --uzerine-yaz ekleyin.");
     await mkdir(fresh, { recursive: true });
     await c.query("begin");
-    // Arşiv kilidi ve döngüsel yabancı anahtarlar yalnızca bu transaction için devre dışıdır (veritabanı süper kullanıcısı gerekir).
-    await c.query("set local session_replication_role = replica");
+    // Arşiv kilidi ve (döngüsel) yabancı anahtarlar yalnızca bu transaction içinde kaldırılır, sonda doğrulanarak geri kurulur.
+    // Tablo sahibi olmak yeter; süper kullanıcı vermeyen barındırmalarda (Neon) da çalışır.
+    const { rows: links } = await c.query<{ tbl: string; name: string; def: string }>("select conrelid::regclass::text as tbl, conname as name, pg_get_constraintdef(oid) as def from pg_constraint where contype = 'f' and connamespace = 'public'::regnamespace");
+    for (const l of links) await c.query(`alter table ${l.tbl} drop constraint ${q(l.name)}`);
+    for (const name of known) await c.query(`alter table ${q(name)} disable trigger user`);
     await c.query(`truncate ${[...known].map(q).join(", ")}`);
-    let batch: string[] = [], current = "";
-    const flush = async () => { if (batch.length) await c.query(`insert into ${q(current)} overriding system value select * from jsonb_populate_recordset(null::${q(current)}, $1::jsonb)`, [`[${batch.join(",")}]`]); batch = []; };
+    let batch: string[] = [], current = "", weight = 0;
+    const flush = async () => { if (batch.length) await c.query(`insert into ${q(current)} overriding system value select * from jsonb_populate_recordset(null::${q(current)}, $1::jsonb)`, [`[${batch.join(",")}]`]); batch = []; weight = 0; };
     const plain = createReadStream(o.source, { start: HEAD, end: size - 17 }).pipe(decipher).pipe(createGunzip());
     const failed = new Promise<never>((_, no) => { const f = () => no(new Error("Yedek açılamadı: anahtar yanlış ya da dosya bozulmuş.")); decipher.on("error", f); plain.on("error", f); });
     const read = async () => {
       for await (const line of createInterface({ input: plain, crlfDelay: Infinity })) {
         const x = JSON.parse(line) as { k: string; t: string; r: unknown; p: string; h: string; d: string; schema: string; rows: number; files: number };
         if (x.k === "head") { if (x.schema !== (await schemaVersion(c))) throw new Error("Yedek farklı bir şema sürümünden. Önce o sürümün migrasyonlarını uygulayın."); }
-        else if (x.k === "row") { if (!known.has(x.t)) throw new Error(`Bilinmeyen tablo: ${x.t}`); if (x.t !== current || batch.length >= 300) { await flush(); current = x.t; } batch.push(JSON.stringify(x.r)); sum.rows++; sum.tables[x.t] = (sum.tables[x.t] ?? 0) + 1; }
+        else if (x.k === "row") { if (!known.has(x.t)) throw new Error(`Bilinmeyen tablo: ${x.t}`); if (x.t !== current || batch.length >= 300 || weight > 8_000_000) { await flush(); current = x.t; } const text = JSON.stringify(x.r); batch.push(text); weight += text.length; sum.rows++; sum.tables[x.t] = (sum.tables[x.t] ?? 0) + 1; }
         else if (x.k === "file") { const to = path.resolve(fresh, x.p); if (!to.startsWith(fresh + path.sep)) throw new Error("Geçersiz dosya yolu."); const data = Buffer.from(x.d, "base64"); if (createHash("sha256").update(data).digest("hex") !== x.h) throw new Error(`Dosya özeti tutmuyor: ${x.p}`); await mkdir(path.dirname(to), { recursive: true }); await writeFile(to, data); sum.files++; }
         else if (x.k === "end") { ended = x.rows === sum.rows && x.files === sum.files; }
       }
@@ -82,6 +86,8 @@ export async function restore(o: { url: string; storage: string; secret: string;
     };
     await Promise.race([read(), failed]);
     if (!ended) throw new Error("Yedek eksik: satır ya da dosya sayısı tutmuyor.");
+    for (const name of known) await c.query(`alter table ${q(name)} enable trigger user`);
+    for (const l of links) await c.query(`alter table ${l.tbl} add constraint ${q(l.name)} ${l.def}`);
     await c.query("commit");
     if (existsSync(o.storage)) { previousStorage = `${path.resolve(o.storage)}.eski-${Date.now()}`; await rename(o.storage, previousStorage); } // eski dosyalar silinmez, kenara alınır
     await rename(fresh, o.storage);

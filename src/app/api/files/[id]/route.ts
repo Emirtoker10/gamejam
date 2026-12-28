@@ -3,14 +3,15 @@ import { eq } from "drizzle-orm";
 import { db, t } from "@/db/client";
 import { notFound } from "@/lib/errors";
 import { attachment, route } from "@/lib/http";
-import { statStored, streamStored } from "@/lib/storage";
+import { sizeStored, streamStored } from "@/lib/blob";
 import { canReadFile } from "@/modules/files/access";
 
 export const GET = route<{ id: string }>(async (req, { id }, user) => {
   const [file] = await db.select().from(t.files).where(eq(t.files.id, id));
   // Yetkisiz ile yok aynı yanıtı verir: dosyanın varlığı sızmaz.
   if (!file || !(await canReadFile(db, user, file))) throw notFound("Dosya");
-  const { size } = await statStored(file.storageKey);
+  const size = await sizeStored(file.storageKey);
+  if (size === null) throw notFound("Dosya");
   const open = file.scope === "public" && !file.kind.startsWith("media");
   const headers: Record<string, string> = {
     "content-type": file.mime, "accept-ranges": "bytes", etag: `"${file.sha256.slice(0, 32)}"`,

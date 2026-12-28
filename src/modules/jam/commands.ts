@@ -5,7 +5,8 @@ import { command, type UserCtx } from "@/lib/command";
 import { badInput, conflict, notFound } from "@/lib/errors";
 import { fmtDateTime } from "@/lib/format";
 import { bool, dateTime, optFile, optText, optUrl, optUuid, reason, text, uuid } from "@/lib/input";
-import { readStored, saveUpload } from "@/lib/storage";
+import { readStored } from "@/lib/blob";
+import { saveUpload } from "@/lib/storage";
 import { byEvent, byGame, byTeam, byVersion, enqueue, getEvent, membersOf, notify } from "../shared";
 import { isTeamMember } from "../teams/commands";
 import { inspectZip } from "./archive-file";
@@ -107,7 +108,7 @@ export const submitVersion = command({
     let fileId: string | null = null, playable: string | null = null;
     if (input.file) {
       const saved = await saveUpload(ctx, input.file, { rule: "game", scope: "private", kind: "game", eventId, field: "file" });
-      playable = (await inspectZip(await readStored(saved.storageKey))).playableRoot;
+      playable = (await inspectZip(await readStored(saved.storageKey, ctx.tx))).playableRoot;
       fileId = saved.id;
     }
     const [last] = await ctx.tx.select({ n: max(t.gameVersions.number) }).from(t.gameVersions).where(eq(t.gameVersions.gameId, game.id));

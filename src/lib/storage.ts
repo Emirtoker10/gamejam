@@ -1,11 +1,9 @@
-import { createReadStream } from "node:fs";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { connect } from "node:net";
-import path from "node:path";
 import { eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { t, type Tx } from "@/db/client";
-import { env } from "./env";
+import { writeStored } from "./blob";
+import { env, uploadMb } from "./env";
 import { randomToken, sha256 } from "./crypto";
 import { AppError, badInput } from "./errors";
 import type { Ctx } from "./command";
@@ -39,11 +37,6 @@ const RULES = {
 } as const;
 export type UploadRule = keyof typeof RULES;
 const USER_QUOTA_MB = 1024;
-
-export const storagePath = (key: string) => {
-  if (!/^[\w-]+(\/[\w-]+)*$/.test(key)) throw new Error("Geçersiz depolama anahtarı");
-  return path.join(/* turbopackIgnore: true */ env.STORAGE_DIR, key);
-};
 
 /** Yaygın zararlı içerik işaretleri + (varsa) ClamAV taraması. */
 async function scan(buf: Buffer, mime: string) {
@@ -83,7 +76,8 @@ type SaveOptions = { rule: UploadRule; scope: Scope; kind: string; eventId?: str
 export async function saveUpload(ctx: Ctx, file: File, opts: SaveOptions) {
   const rule = RULES[opts.rule];
   const fail = (message: string) => badInput(message, opts.field ? { [opts.field]: message } : undefined);
-  if (file.size > rule.max * MB) throw fail(`Dosya en fazla ${rule.max} MB olabilir.`);
+  const max = uploadMb(rule.max);
+  if (file.size > max * MB) throw fail(`Dosya en fazla ${max} MB olabilir.`);
   const buf = Buffer.from(await file.arrayBuffer());
   const type = detect(buf);
   if (!type || !(rule.types as readonly string[]).includes(type.mime)) throw fail(`Bu dosya türü kabul edilmiyor. Beklenen: ${rule.label}.`);
@@ -113,10 +107,7 @@ export async function store(ctx: Ctx, buf: Buffer, o: { scope: Scope; kind: stri
   const root = o.scope === "public" ? "public" : "private";
   const name = randomToken(24);
   const storageKey = `${root}/${name.slice(0, 2)}/${name}`;
-  const target = storagePath(storageKey);
-  await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, buf, { flag: "wx" });
-  ctx.onRollback(() => rm(target, { force: true }));
+  ctx.onRollback(await writeStored(ctx.tx, storageKey, buf));
   const [saved] = await ctx.tx.insert(t.files).values({
     storageKey, scope: o.scope, kind: o.kind, ownerId: ctx.user?.id ?? null, eventId: o.eventId ?? null,
     name: o.name, mime: o.mime, size: buf.length, sha256: sha256(buf), width: o.width ?? null, height: o.height ?? null,
@@ -126,11 +117,6 @@ export async function store(ctx: Ctx, buf: Buffer, o: { scope: Scope; kind: stri
 
 export async function removeFile(tx: Tx, fileId: string) {
   const [gone] = await tx.delete(t.files).where(eq(t.files.id, fileId)).returning();
-  // Diskten silme bakım işine bırakılır; transaction geri alınırsa dosya kaybolmaz.
+  // İçeriği silme bakım işine bırakılır; transaction geri alınırsa dosya kaybolmaz.
   if (gone) await tx.insert(t.jobs).values({ type: "file.unlink", payload: { key: gone.storageKey } });
 }
-
-export const readStored = (key: string) => readFile(storagePath(key));
-export const statStored = (key: string) => stat(storagePath(key));
-export const streamStored = (key: string, range?: { start: number; end: number }) => createReadStream(storagePath(key), range);
-export const unlinkStored = (key: string) => rm(storagePath(key), { force: true, recursive: true });

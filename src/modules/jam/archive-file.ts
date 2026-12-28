@@ -1,8 +1,6 @@
-import { createWriteStream } from "node:fs";
-import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { pipeline } from "node:stream/promises";
 import { fromBuffer, type Entry, type ZipFile } from "yauzl";
+import { writeStream } from "@/lib/blob";
 import { badInput } from "@/lib/errors";
 
 const MAX_ENTRIES = 3000, MAX_TOTAL = 300 * 1024 * 1024;
@@ -51,16 +49,14 @@ export async function inspectZip(buf: Buffer) {
 
 export async function extractWeb(buf: Buffer, root: string, target: string) {
   let written = 0;
-  const base = path.resolve(target);
   const zip = await open(buf);
   await eachEntry(zip, async (e) => {
     if (e.fileName.endsWith("/") || !e.fileName.startsWith(root) || isLink(e) || !WEB_TYPES[extOf(e.fileName)]) return;
-    const file = path.resolve(base, e.fileName.slice(root.length));
-    if (!file.startsWith(base + path.sep)) throw new Error("Yol kaçışı");
+    const key = path.posix.normalize(`${target}/${e.fileName.slice(root.length)}`);
+    if (!key.startsWith(`${target}/`)) throw new Error("Yol kaçışı");
     written += e.uncompressedSize;
     if (written > MAX_TOTAL) throw new Error("Boyut sınırı");
-    await mkdir(path.dirname(file), { recursive: true });
     const stream = await new Promise<NodeJS.ReadableStream>((ok, no) => zip.openReadStream(e, (err, s) => (err ? no(err) : ok(s))));
-    await pipeline(stream, createWriteStream(file));
+    await writeStream(key, stream);
   });
 }

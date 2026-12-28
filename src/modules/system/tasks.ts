@@ -5,7 +5,8 @@ import { env } from "@/lib/env";
 import { fmtDateTime } from "@/lib/format";
 import { fetchGithub, githubLogin } from "@/lib/github";
 import { deliverPending, queueMail } from "@/lib/mail";
-import { readStored, removeFile, storagePath, unlinkStored } from "@/lib/storage";
+import { readStored, unlinkStored } from "@/lib/blob";
+import { removeFile } from "@/lib/storage";
 import { inviteReserves } from "../applications/commands";
 import { attendanceReport } from "../attendance/queries";
 import { publishAnnouncement } from "../comms/commands";
@@ -29,7 +30,7 @@ const HANDLERS: Record<string, (p: Record<string, string>) => Promise<void>> = {
     const [v] = await db.select({ id: t.gameVersions.id, key: t.files.storageKey, playKey: t.gameVersions.playKey }).from(t.gameVersions).innerJoin(t.files, eq(t.files.id, t.gameVersions.fileId)).where(eq(t.gameVersions.id, p.versionId!));
     if (!v || v.playKey) return;
     const playKey = `play/${randomToken(18)}`;
-    try { await extractWeb(await readStored(v.key), p.root ?? "", storagePath(playKey)); } catch (e) { await unlinkStored(playKey); throw e; }
+    try { await extractWeb(await readStored(v.key), p.root ?? "", playKey); } catch (e) { await unlinkStored(playKey); throw e; }
     await db.update(t.gameVersions).set({ playKey }).where(eq(t.gameVersions.id, v.id));
   },
   async "file.unlink"(p) { await unlinkStored(p.key!); },
@@ -148,14 +149,21 @@ async function reminders(e: typeof t.events.$inferSelect, now: Date) {
   }
 }
 
+async function claim(name: string, seconds: number) {
+  const { rows } = await db.execute(sql`insert into rate_limits (key, count, reset_at) values (${`kilit:${name}`}, 1, now() + make_interval(secs => ${seconds}))
+    on conflict (key) do update set reset_at = excluded.reset_at where rate_limits.reset_at < now() returning key`);
+  return rows.length > 0;
+}
+
 let busy = false;
 let lastSchedule = 0;
-export async function tick() {
+/** `shared`: kalıcı işleyicisi olmayan barındırmada her süreç dener; zamanlanmış işleri 30 saniyede bir yalnızca biri yürütür. */
+export async function tick(shared = false) {
   if (busy) return;
   busy = true;
   try {
     await runJobs();
-    if (Date.now() - lastSchedule > 30_000) { lastSchedule = Date.now(); await runSchedule(); }
+    if (shared ? await claim("isleyici", 30) : Date.now() - lastSchedule > 30_000) { lastSchedule = Date.now(); await runSchedule(); }
     await deliverPending();
   } catch (error) {
     console.error("[işleyici]", (error as Error).message);

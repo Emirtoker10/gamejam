@@ -328,7 +328,7 @@ Bütün yazma işlemleri `POST /api/v1/<modül>/<işlem>` biçimindedir. Gövde 
 
 | Uç | Ne yapar | Erişim | Hız sınırı | Alanlar (? isteğe bağlı) |
 |---|---|---|---|---|
-| `/theme/update` | Etkinliğin görsel temasını günceller | İzin: `event.manage` | – | `eventId` (uuid), `ground` (string), `accent` (string), `thread` (string), `font` (handjet \| onest \| serif \| mono), `hero` (weave \| cover \| plain), `sections` (array), `logo` (değer \| null), `cover` (değer \| null), `background` (değer \| null) |
+| `/theme/update` | Etkinliğin görsel temasını günceller | İzin: `event.manage` | – | `eventId` (uuid), `ground` (string), `accent` (string), `thread` (string), `font` (gabarito \| handjet \| onest \| serif \| mono), `hero` (weave \| cover \| plain), `sections` (array), `logo` (değer \| null), `cover` (değer \| null), `background` (değer \| null) |
 
 ## trainings
 

@@ -49,6 +49,27 @@ Güncelleme: `git pull`, yedek, `docker compose up -d --build`. Geri dönüş: �
 
 Tek süreçli barındırmada ayrı işleyici çalıştırmak yerine `WORKER_INLINE=1` verin. `.data` ya da `STORAGE_DIR` kalıcı bir disk olmalıdır.
 
+## Vercel ve Neon ile yayına alma
+
+Kalıcı disk ve sürekli çalışan süreç gerekmez: dosyalar veritabanında (`STORAGE_DRIVER=db`), arka plan işleri isteklerin ardından yürür. Bu ayarlar Vercel'de kendiliğinden seçilir.
+
+1. Neon'da proje açın. Bölge: AWS Europe Central 1 (Frankfurt); [vercel.json](../vercel.json) işlevleri de Frankfurt'ta çalıştırır.
+2. Vercel'de GitHub deposunu içe aktarın ve ortam değişkenlerini girin:
+
+   | Değişken | Değer |
+   |---|---|
+   | `DATABASE_URL` | Neon'un havuzlu adresi (`-pooler` içerir) |
+   | `DATABASE_URL_UNPOOLED` | Neon'un havuzsuz adresi; migrasyon bunu kullanır |
+   | `APP_SECRET`, `CRON_SECRET` | En az 32 karakter, rastgele ve birbirinden farklı |
+   | `VERCEL_SUPPORT_LARGE_REQUEST_BODY` | `1`. Gövde sınırını 4,5 MB'dan 20 MB'a çıkarır |
+   | `STUDENT_EMAIL_DOMAINS` | Demo için sonuna `ogr.ilmek.test` eklenir |
+
+3. Yayınlayın. Migrasyonlar derlemeden önce uygulanır, yalnızca üretim yayınında çalışır.
+4. Demo verisi: `.env` dosyasında `CANLI_DATABASE_URL` (havuzsuz adres) tanımlayıp `npm run demo:yayinla`. Veri bu bilgisayarda kurulur, tek transaction'da aktarılır. Yenilemek için `-- --uzerine-yaz`; **canlıdaki bütün kayıtları siler.** Demo parolası `.data/canli-hesaplar.txt` dosyasındadır ve yenilemede değişmez.
+5. Denetim: `https://SITE/api/health`.
+
+`APP_URL` Vercel'in verdiği üretim adresinden alınır; kendi alan adınızda elle tanımlayın. Zamanlayıcı günde bir kez `/api/cron` adresini çağırır, daha sık çalışma için dışarıdan bir zamanlayıcı aynı adresi `Authorization: Bearer CRON_SECRET` başlığıyla çağırabilir.
+
 ## Yedekleme
 
 `npm run db:backup` veritabanını ve yüklenen dosyaları tek dosyaya alır, AES-256-GCM ile şifreler. Anahtar `BACKUP_KEY`, yoksa `APP_SECRET` değeridir. **Anahtarı yedekten ayrı saklayın; kaybolursa yedek açılamaz.**
@@ -59,6 +80,6 @@ Docker'da günlük yedek için sunucunun zamanlayıcısına:
 0 3 * * * cd /srv/ilmek && docker compose exec -T web node --import tsx scripts/backup.ts /yedek/ilmek-$(date +\%F).ilmek
 ```
 
-Geri yükleme: `npm run db:restore -- backups/DOSYA.ilmek`. Dolu bir veritabanı için `--uzerine-yaz` gerekir. İşlem tek transaction içindedir: anahtar yanlışsa, dosya bozuksa ya da kayıt sayısı tutmuyorsa hiçbir şey değişmez. Eski dosya klasörü silinmez, `.eski-…` adıyla kenara alınır. Veritabanı kullanıcısının süper kullanıcı olması gerekir (Compose kurulumunda öyledir).
+Geri yükleme: `npm run db:restore -- backups/DOSYA.ilmek`. Dolu bir veritabanı için `--uzerine-yaz` gerekir. İşlem tek transaction içindedir: anahtar yanlışsa, dosya bozuksa ya da kayıt sayısı tutmuyorsa hiçbir şey değişmez. Eski dosya klasörü silinmez, `.eski-…` adıyla kenara alınır. Veritabanı kullanıcısının tabloların sahibi olması yeterlidir.
 
 Öneri: günlük yedek, 30 gün saklama, haftada bir başka makineye kopya, dönemde bir geri yükleme denemesi. Aynı akış `tests/integration/backup.test.ts` ile her test koşusunda sınanır.

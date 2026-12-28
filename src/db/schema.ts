@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgEnum, pgTable,
+  bigint, boolean, check, customType, date, foreignKey, index, integer, jsonb, numeric, pgEnum, pgTable,
   primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 import type { EventConfig, ThemeLayout } from "@/modules/events/config";
 
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 const id = () => uuid("id").primaryKey().defaultRandom();
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 const createdAt = () => ts("created_at").notNull().defaultNow();
@@ -90,6 +91,13 @@ export const files = pgTable("files", {
   height: integer("height"),
   createdAt: createdAt(),
 }, (t) => [index("files_owner_idx").on(t.ownerId), index("files_event_idx").on(t.eventId, t.kind)]);
+
+/** Dosya içeriği; yalnızca STORAGE_DRIVER=db iken dolar. `files` satırına bağlı değildir: açılmış oyun dosyaları da buradadır. */
+export const fileBlobs = pgTable("file_blobs", {
+  key: text("key").notNull(),
+  part: integer("part").notNull(),
+  data: bytea("data").notNull(),
+}, (t) => [primaryKey({ columns: [t.key, t.part] })]);
 
 /* ───────────── Etkinlik ───────────── */
 export const events = pgTable("events", {
