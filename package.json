@@ -1,6 +1,6 @@
 {
   "name": "ilmek",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "BAÜN Oyun Geliştirme Kampı ve Game Jam Yönetim Platformu",
@@ -25,6 +25,7 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
     "test:perf": "tsx --conditions=react-server scripts/perf.ts",
+    "demo:yayinla": "tsx scripts/demo-yayinla.ts",
     "docs:api": "tsx --conditions=react-server scripts/api-docs.ts",
     "audit:deps": "npm audit --omit=dev"
   },

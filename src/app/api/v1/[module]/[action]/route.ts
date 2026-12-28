@@ -1,4 +1,6 @@
 import { execute } from "@/lib/command";
+import { nudge } from "@/lib/background";
+import { env } from "@/lib/env";
 import { AppError, notFound } from "@/lib/errors";
 import { assertSameOrigin, caller, errorResponse } from "@/lib/http";
 import { commands } from "@/modules/registry";
@@ -41,8 +43,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ module: string
     const who = await caller(req);
     // Oturumsuz istek, büyük gövde okunmadan reddedilir.
     if (command.access !== "public" && !who.user) throw new AppError(401, "Oturumunuz kapanmış. Yeniden giriş yapın.");
-    const input = await readInput(req, (command.maxBodyMb ?? 1) * MB);
+    const input = await readInput(req, Math.min(command.maxBodyMb ?? 1, env.MAX_UPLOAD_MB + 5) * MB);
     const result = await execute(command, input, who);
+    nudge(true);
     return Response.json(result ?? {}, { headers: { "cache-control": "no-store" } });
   } catch (error) { return errorResponse(error); }
 }

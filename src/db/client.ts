@@ -10,10 +10,11 @@ const globalDb = globalThis as unknown as { __ilmekPool?: Pool };
 
 export const pool = (globalDb.__ilmekPool ??= new Pool({
   connectionString: env.DATABASE_URL,
-  max: 20,
+  max: process.env.VERCEL ? 5 : 20, // sunucusuz ortamda her örneğin kendi havuzu olur
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
-  statement_timeout: 20_000,
+  // Neon'un havuzlu adresi (…-pooler…) bağlantı açılışında bu ayarı kabul etmez.
+  ...(!env.DATABASE_URL.includes("-pooler.") && { statement_timeout: 20_000 }),
 }));
 
 export const db: NodePgDatabase<typeof schema> = drizzle(pool, { schema });

@@ -1,12 +1,12 @@
 # Test raporu
 
-28 Aralık 2026, sürüm 1.1.0. Windows 11, Node.js 22, PostgreSQL (gömülü), Google Chrome.
+28 Aralık 2026, sürüm 1.2.0. Windows 11, Node.js 22, PostgreSQL (gömülü), Google Chrome.
 
 | Takım | Komut | Sonuç |
 |---|---|---|
 | Birim (iş kuralları, oyun çözücüsü, dışa aktarma) | `npm run test:unit` | 42 geçti |
-| Entegrasyon (gerçek PostgreSQL) | `npm run test:integration` | 154 geçti |
-| Uçtan uca (üretim derlemesi, gerçek tarayıcı) | `npm run test:e2e` | 27 geçti |
+| Entegrasyon (gerçek PostgreSQL) | `npm run test:integration` | 156 geçti; `STORAGE_DRIVER=db` ile 156 geçti |
+| Uçtan uca (üretim derlemesi, gerçek tarayıcı) | `npm run test:e2e` | 27 geçti; Vercel koşullarında (`E2E_VERCEL=1`) 27 geçti |
 | Tip denetimi | `npm run typecheck` | temiz |
 | Üretim bağımlılıkları | `npm run audit:deps` | 0 bilinen açık |
 | Başarım | `npm run test:perf` | geçti, [ayrıntı](raporlar/basarim.md) |

@@ -23,6 +23,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run test:integration
+      - run: STORAGE_DRIVER=db npm run test:integration
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: PGPASSWORD=ilmek createdb -h localhost -p 54329 -U ilmek ilmek_e2e
