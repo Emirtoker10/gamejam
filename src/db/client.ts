@@ -8,14 +8,16 @@ import * as schema from "./schema";
 
 const globalDb = globalThis as unknown as { __ilmekPool?: Pool };
 
-export const pool = (globalDb.__ilmekPool ??= new Pool({
+const createPool = () => new Pool({
   connectionString: env.DATABASE_URL,
   max: process.env.VERCEL ? 5 : 20, // sunucusuz ortamda her örneğin kendi havuzu olur
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
   // Neon'un havuzlu adresi (…-pooler…) bağlantı açılışında bu ayarı kabul etmez.
   ...(!env.DATABASE_URL.includes("-pooler.") && { statement_timeout: 20_000 }),
-}));
+}).on("error", (e) => console.warn("Boştaki veritabanı bağlantısı kapandı:", e.message)); // dinleyici olmazsa süreç çöker; havuz yenisini açar
+
+export const pool = (globalDb.__ilmekPool ??= createPool());
 
 export const db: NodePgDatabase<typeof schema> = drizzle(pool, { schema });
 export type Db = typeof db;
