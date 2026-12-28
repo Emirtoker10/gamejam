@@ -1,5 +1,12 @@
 # Sürüm notları
 
+## 1.1.0 (28 Aralık 2026)
+
+- Yeni ad ve görünüm: Kırk Sekiz, "Körfezde kamp"
+- Takım motifi yerine katılımcı girdilerinden üretilen piksel oyun karakteri
+- Panel menüsünde çıkış düğmesi
+- Örnek hesapların gerçek olmayan adreslerine SMTP açıkken de e-posta gönderilmez
+
 ## 1.0.0 (22 Aralık 2026)
 
 İlk sürüm.
@@ -8,7 +15,7 @@
 - Başvuru, puanlama, asil ve yedek seçimi, davet ve onay
 - Eğitim takvimi, elle ve QR ile yoklama, devam uyarıları
 - Ücret tarifesi, süre onayı, hakediş ve ödeme takibi
-- Yaratıcı girdilerden rastgele takım kurma ve takım halı motifi
+- Yaratıcı girdilerden rastgele takım kurma ve takım karakteri
 - Gizli yarışma teması, geri sayım, görevler, geliştirme günlüğü, destek talepleri
 - Sürümlü oyun teslimi, yalıtılmış HTML5 oynatma, jüri değerlendirmesi, halk oylaması, ödüller
 - Duyuru, bildirim, e-posta şablonları ve hatırlatmalar

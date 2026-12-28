@@ -1,10 +1,10 @@
 # Test raporu
 
-22 Aralık 2026, sürüm 1.0.0. Windows 11, Node.js 22, PostgreSQL (gömülü), Microsoft Edge.
+28 Aralık 2026, sürüm 1.1.0. Windows 11, Node.js 22, PostgreSQL (gömülü), Google Chrome.
 
 | Takım | Komut | Sonuç |
 |---|---|---|
-| Birim (iş kuralları, oyun çözücüsü, dışa aktarma) | `npm run test:unit` | 41 geçti |
+| Birim (iş kuralları, oyun çözücüsü, dışa aktarma) | `npm run test:unit` | 42 geçti |
 | Entegrasyon (gerçek PostgreSQL) | `npm run test:integration` | 154 geçti |
 | Uçtan uca (üretim derlemesi, gerçek tarayıcı) | `npm run test:e2e` | 27 geçti |
 | Tip denetimi | `npm run typecheck` | temiz |

@@ -45,7 +45,7 @@ Erişim kuralını yazmayan komut derlenmez. Etkinlik kimliği istemciden değil
 - **Arşiv iki katmanda kilitlidir**: komut hattında ve veritabanı tetikleyicisinde. Arşivlenen etkinliğin sayıları anlık görüntü olarak saklanır.
 - **Tema etkinliğe kopyalanır.** Yeni etkinlikte yapılan değişiklik eskisini etkilemez.
 - **HTML5 oyunları opak kökende çalışır.** Çerçevede ve yanıt başlığında `sandbox` vardır, `allow-same-origin` yoktur. Üretimde ayrıca ayrı alan adı kullanılır.
-- **Takım motifi yeniden üretilebilir.** Motif, girdilerden türetilen tohumla çizilir; resim dosyası saklanmaz.
+- **Takım karakteri yeniden üretilebilir.** Karakter, girdilerden türetilen tohumla çizilir; resim dosyası saklanmaz.
 
 ## Teknoloji gerekçeleri
 

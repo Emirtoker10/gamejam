@@ -14,7 +14,7 @@ Açıklamalı liste [.env.example](../.env.example) dosyasındadır. Uygulama ek
 | `APP_URL` | `https://` ile başlamalı |
 | `APP_SECRET` | En az 32 karakter, rastgele. Değişirse bekleyen e-posta bağlantıları ve oyun biletleri geçersiz olur |
 | `DATABASE_URL` | PostgreSQL 15 ve üstü |
-| `STUDENT_EMAIL_DOMAINS` | `ogr.balikesir.edu.tr,balikesir.edu.tr`. Demo alanı `ogr.ilmek.test` çıkarılmalı |
+| `STUDENT_EMAIL_DOMAINS` | `baun.edu.tr,ogr.balikesir.edu.tr,balikesir.edu.tr`; ilki formda örnek gösterilir. Demo alanı `ogr.ilmek.test` çıkarılmalı |
 | `SMTP_URL`, `MAIL_FROM` | E-posta gönderimi. Boşsa iletiler yalnızca dosyaya yazılır |
 | `GAMES_ORIGIN` | HTML5 oyunları için ayrı alan adı. Önerilir |
 | `GITHUB_TOKEN` | İsteğe bağlı. Herkese açık profil sorgularının sınırını yükseltir |
@@ -35,9 +35,9 @@ Gerekenler: Docker kurulu bir sunucu ve ona yönlenen iki alan adı (site ve oyu
    DATABASE_URL=postgres://ilmek:PAROLA@db:5432/ilmek
    APP_SECRET=...
    BACKUP_KEY=...
-   STUDENT_EMAIL_DOMAINS=ogr.balikesir.edu.tr,balikesir.edu.tr
+   STUDENT_EMAIL_DOMAINS=baun.edu.tr,ogr.balikesir.edu.tr,balikesir.edu.tr
    SMTP_URL=smtps://kullanici:parola@smtp.example.edu.tr
-   MAIL_FROM="İlmek <ilmek@example.edu.tr>"
+   MAIL_FROM="Kırk Sekiz <ilmek@example.edu.tr>"
    TRUST_PROXY=1
    ```
 

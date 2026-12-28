@@ -1,6 +1,7 @@
 # Bilinen sınırlılıklar
 
 - **Docker kurulumu denenmedi.** Geliştirme makinesinde Docker yoktu. `Dockerfile`, `docker-compose.yml`, `Caddyfile` ve CI akışı yazıldı, ancak görüntü burada derlenip çalıştırılmadı. İlk kurulumda önce bir deneme sunucusunda açın.
+- **Örnek veri eskir.** Tarihler kurulum gününe göre hesaplanır; örnek yarışma yaklaşık bir gün sonra biter. Gösterimden önce `npm run db:seed -- --sifirla` ile yenileyin.
 - **Gerçek SMTP ve ClamAV ile denenmedi.** E-posta akışı dosyaya yazılan iletilerle, hata ve yeniden deneme yolu testlerle sınandı.
 - **Bazı kayıtlar düzenlenmez, silinip yeniden eklenir:** sponsor, bütçe kalemi, soru-cevap, ekipman, ikram, çalışma alanı ve ödül.
 - **Hız sınırı ve önbellek.** Hız sınırı veritabanındadır, birden çok web süreciyle çalışır. Önbellek süreç içidir; birden çok web süreci çalıştırılırsa bir değişiklik diğer süreçte önbellek süresi kadar geç görünebilir.

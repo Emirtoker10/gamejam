@@ -1,10 +1,10 @@
-# İlmek
+# Kırk Sekiz
 
 Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam etkinliklerini başvurudan arşive kadar yöneten web platformu. İleri İnternet Programlama dönem projesi.
 
-**Fikir.** Yağcıbedir halısında her düğüm bir pikseldir. İlmek'te her katılımcı iki kavram, iki renk ve bir cümle bırakır; sistem bunlardan takımın halı motifini dokur. Etkinlik ilerledikçe ana sayfadaki halı da aşağıdan yukarı dokunur, etkinlik bitince motifleriyle arşive kalkar.
+**Fikir.** Yarışma 48 saat sürer; ad buradan gelir. Her katılımcı iki kavram, iki renk ve bir cümle bırakır; sistem bunlardan takımın piksel oyun karakterini üretir. Karakterler etkinliğin kamp alanında toplanır, etkinlik ilerledikçe arkalarında güneş yükselir.
 
-**İçindeki oyun: Alt Üst.** Platformla birlikte gelen özgün bir HTML5 bulmacası ([games/alt-ust](games/alt-ust)). Bir mekiksin; her adımda kumaşın bir üstünden, bir altından geçersin. İlmekleri üstteyken toplar, güvelerin altından süzülürsün. 14 bölümün tamamı bir çözücüyle doğrulanır. Örnek veride 2025 etkinliğinin birincisidir ve tarayıcıda yalıtılmış olarak oynanır.
+**İçindeki oyun: Alt Üst.** Platformla birlikte gelen özgün bir HTML5 bulmacası ([games/alt-ust](games/alt-ust)). Bir mekiksin; her adımda kumaşın bir üstünden, bir altından geçersin. İlmekleri üstteyken toplar, güvelerin altından süzülürsün. 14 bölümün tamamı bir çözücüyle doğrulanır. Örnek veride Game Jam 2025 etkinliğinin birincisidir ve tarayıcıda yalıtılmış olarak oynanır.
 
 ## Çalıştırma
 
@@ -27,7 +27,7 @@ npm run dev
 | Katılımcı | katilimci@ogr.ilmek.test |
 | Aday (henüz başvurmamış) | aday@ogr.ilmek.test |
 
-Örnek etkinlikler: **Elibelinde Oyun Kampı** (başvuru açık), **Koçboynuzu Game Jam** (yarışma sürüyor), **Pıtrak** ve **Suyolu Game Jam** (tamamlandı, arşivde). Bütün kişiler uydurmadır. Tarihler kurulum gününe göre hesaplanır.
+Örnek etkinlikler: **Oyun Kampı** (başvuru açık), içinde bulunulan yılın **Game Jam**’i (yarışma sürüyor) ve önceki iki **Game Jam** (tamamlandı, arşivde). Bütün kişiler uydurmadır. Tarihler kurulum gününe göre hesaplanır.
 
 Geliştirme ortamında e-posta gönderilmez; iletiler `.data/mail` klasörüne yazılır.
 
