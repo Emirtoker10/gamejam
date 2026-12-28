@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import { contrast } from "@/modules/events/color";
-import { makeMotif } from "@/modules/teams/motif";
-import { Motif } from "../event/Motif";
+import { makeSprite } from "@/modules/teams/sprite";
+import { Sprite } from "../event/Sprite";
 import { themeVars } from "../event/theme";
 import { Field, Select } from "./form";
 
@@ -10,7 +10,7 @@ import { Field, Select } from "./form";
 export function ThemePreview({ name, initial, fonts }: { name: string; initial: { ground: string; accent: string; thread: string; font: string }; fonts: [string, string][] }) {
   const [v, set] = useState(initial), ratio = contrast(v.ground, v.thread);
   const on = (k: keyof typeof v) => ({ name: k, value: v[k], onChange: (e: { target: { value: string } }) => set({ ...v, [k]: e.target.value }) });
-  return <div className="split"><div className="form"><div className="cols"><Field label="Zemin" type="color" {...on("ground")} /><Field label="Vurgu" type="color" {...on("accent")} /><Field label="İplik (yazı)" type="color" {...on("thread")} /></div><Select label="Başlık yazı tipi" options={fonts} {...on("font")} />
-    <p className={`note ${ratio >= 4.5 ? "good" : "bad"}`} role="status">Yazı karşıtlığı {ratio.toFixed(1)}. {ratio >= 4.5 ? "Okunaklı." : "En az 4,5 olmalı; zemin ve iplik renklerini uzaklaştırın."}</p></div>
-    <div className="themed stack" style={{ ...themeVars(v), padding: "1.25rem", borderRadius: 10 }} data-font={v.font}><p className="display" style={{ fontSize: "2.6rem" }}>{name}</p><Motif motif={makeMotif(name, [v.accent, v.thread], v.ground)} /><span className="btn primary" style={{ justifySelf: "start" }}>Başvur</span></div></div>;
+  return <div className="split"><div className="form"><div className="cols"><Field label="Zemin" type="color" {...on("ground")} /><Field label="Vurgu" type="color" {...on("accent")} /><Field label="Yazı" type="color" {...on("thread")} /></div><Select label="Başlık yazı tipi" options={fonts} {...on("font")} />
+    <p className={`note ${ratio >= 4.5 ? "good" : "bad"}`} role="status">Yazı karşıtlığı {ratio.toFixed(1)}. {ratio >= 4.5 ? "Okunaklı." : "En az 4,5 olmalı; zemin ve yazı renklerini uzaklaştırın."}</p></div>
+    <div className="themed stack" style={{ ...themeVars(v), padding: "1.25rem", borderRadius: 10 }} data-font={v.font}><p className="display" style={{ fontSize: "2.6rem" }}>{name}</p><Sprite sprite={makeSprite(name, [v.accent, v.thread], v.ground)} /><span className="btn primary" style={{ justifySelf: "start" }}>Başvur</span></div></div>;
 }

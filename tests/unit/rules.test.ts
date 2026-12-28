@@ -3,7 +3,7 @@ import { password, trDate } from "@/lib/input";
 import { roleCan } from "@/lib/permissions";
 import { detect } from "@/lib/storage";
 import { githubLogin } from "@/lib/github";
-import { slugify, toLocalInput } from "@/lib/format";
+import { isDemoAddress, slugify, toLocalInput } from "@/lib/format";
 import { weightedScore, weightsValid } from "@/modules/applications/rules";
 import { attendanceRate, qrToken, standing, verifyQr } from "@/modules/attendance/rules";
 import { configSchema, defaultConfig } from "@/modules/events/config";
@@ -11,10 +11,17 @@ import { dateErrors, nextMilestone, phaseOf } from "@/modules/events/rules";
 import { earningAmount, pickRate } from "@/modules/finance/rules";
 import { rankGames } from "@/modules/jury/rules";
 import { safeCell, toCsv } from "@/modules/reports/export";
-import { makeMotif } from "@/modules/teams/motif";
+import { makeSprite } from "@/modules/teams/sprite";
 import { buildTeams } from "@/modules/teams/rules";
 
 const crit = (id: string, weight: number) => ({ id, weight, minScore: 0, maxScore: 10 });
+
+describe("e-posta alıcısı", () => {
+  it("örnek hesap adresleri gerçek adreslerden ayrılır", () => {
+    for (const a of ["juri@ilmek.test", "aday@ogr.ilmek.test", "x@y.INVALID", "a@localhost"]) expect(isDemoAddress(a)).toBe(true);
+    for (const a of ["x@gmail.com", "x@ogr.balikesir.edu.tr", "test@test.com", "x@mytest"]) expect(isDemoAddress(a)).toBe(false);
+  });
+});
 
 describe("puanlama", () => {
   it("ağırlık toplamı yalnızca 100 iken geçerli", () => {
@@ -126,11 +133,11 @@ describe("biçim ve yapılandırma", () => {
     expect(defaultConfig().creative.fields.map((f) => [f.type, f.count])).toEqual([["word", 2], ["color", 2], ["sentence", 1]]);
     expect(configSchema.safeParse({ attendance: { minRate: 140 } }).success).toBe(false);
   });
-  it("motif deterministik, simetrik ve takım renklerini kullanır", () => {
-    const m = makeMotif("a", ["#ff0000", "#00ff00"]);
-    expect(makeMotif("a", ["#ff0000", "#00ff00"])).toEqual(m);
-    expect(makeMotif("b", ["#ff0000", "#00ff00"]).cells).not.toEqual(m.cells);
+  it("karakter deterministik, simetrik ve takım renklerini kullanır", () => {
+    const m = makeSprite("a", ["#ff0000", "#00ff00"]);
+    expect(makeSprite("a", ["#ff0000", "#00ff00"])).toEqual(m);
+    expect(makeSprite("b", ["#ff0000", "#00ff00"]).cells).not.toEqual(m.cells);
     for (let y = 0; y < m.size; y++) for (let x = 0; x < m.size; x++) expect(m.cells[y * m.size + x]).toBe(m.cells[y * m.size + (m.size - 1 - x)]);
-    expect(m.palette).toEqual(["#161d3f", "#ff0000", "#00ff00"]);
+    expect(m.palette).toEqual(["#12383d", "#ff0000", "#00ff00"]);
   });
 });

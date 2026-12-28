@@ -1,27 +1,59 @@
 import Link from "next/link";
-import { EventCard, progressOf } from "@/components/event/EventCard";
-import { Rug } from "@/components/event/Motif";
-import { themeVars } from "@/components/event/theme";
+import { CampScene } from "@/components/event/CampScene";
+import { EventCard } from "@/components/event/EventCard";
+import { Sprite } from "@/components/event/Sprite";
 import { Empty } from "@/components/ui";
-import { fmtDateTime } from "@/lib/format";
 import { cached } from "@/lib/cache";
-import { publicEvents } from "@/modules/events/queries";
+import { fmtDateTime, fmtDayMonth, fmtHours } from "@/lib/format";
+import { eventBrief, publicEvents, type PublicEvent } from "@/modules/events/queries";
 import { phaseOf } from "@/modules/events/rules";
-import { makeMotif } from "@/modules/teams/motif";
+import { publishedGames } from "@/modules/jam/queries";
+import { makeSprite } from "@/modules/teams/sprite";
+
+/** Öne çıkan etkinlik: başvurusu açık olan, yoksa en yenisi. */
+const load = () => cached("home", 15_000, async () => {
+  const [live, archive, games] = await Promise.all([publicEvents(), publicEvents({ archived: true }), publishedGames("", 1, 4)]);
+  const lead = live.find((e) => phaseOf(e) === "apply") ?? live[0];
+  return { live, archive, games: games.rows, lead, brief: lead ? await eventBrief(lead.id) : null };
+});
+
+const range = (from: Date | null, to: Date | null) => [from, to].filter(Boolean).map(fmtDayMonth).join(" – ");
+const steps = (e: PublicEvent) => ([
+  [fmtDayMonth(e.applyClosesAt), "Başvuru biter", "Formunu son güne kadar güncelleyebilirsin.", e.applyClosesAt],
+  [range(e.campStartsAt, e.campEndsAt), "Kamp", "Kod, tasarım, çizim ve ses. Sıfırdan başlar.", e.campStartsAt],
+  [range(e.jamStartsAt, e.jamEndsAt), "Game Jam", "Tema açılır, takımlar oyununu yapar.", e.jamStartsAt],
+  [fmtDayMonth(e.resultsAt), "Sonuçlar", "Jüri ve halk oylaması birlikte açıklanır.", e.resultsAt],
+] as const).filter((s) => s[3]);
 
 export default async function Home() {
-  const [live, archive] = await cached("home", 15_000, () => Promise.all([publicEvents(), publicEvents({ archived: true })]));
-  const lead = live.find((e) => phaseOf(e) === "apply") ?? live[0];
-  const brand = { ground: "#161d3f", accent: "#b3262e", thread: "#ece7db", font: "handjet" };
-  const motifs = ["kavram", "renk", "cümle", "oyun", "takım"].map((s, i) => makeMotif(`ilmek-${s}`, i % 2 ? ["#b3262e", "#ece7db", "#3d5fc4"] : ["#ece7db", "#b3262e", "#e2a32b"], brand.ground));
-  return <main id="icerik" className="flush">
-    <section className="themed hero weave" style={themeVars(brand)} data-font="handjet"><div className="wrap">
-      <div className="copy stack loose"><h1 className="display">Her takım bir ilmek atar</h1>
-        <p className="lead">Balıkesir Üniversitesi oyun geliştirme kampları ve Game Jam yarışmaları. Başvurunu yap, kampta öğren, takımınla 48 saatte bir oyun doku.</p>
-        {lead && <div className="row"><Link className="btn primary" href={phaseOf(lead) === "apply" ? `/basvuru/${lead.slug}` : `/etkinlik/${lead.slug}`}>{phaseOf(lead) === "apply" ? `${lead.name} için başvur` : lead.name}</Link>{phaseOf(lead) === "apply" && <span className="soft">Son gün {fmtDateTime(lead.applyClosesAt)}</span>}</div>}</div>
-      <div className="loom"><Rug motifs={motifs} cols={4} rows={5} progress={lead ? progressOf(lead) + 0.3 : 0.6} {...brand} label="Yağcıbedir halılarından esinlenen, tezgâhta yarısı dokunmuş halı" /></div></div></section>
-    <div className="wrap stack loose" style={{ paddingTop: "3rem" }}>
-      <section className="stack"><h2>Güncel etkinlikler</h2>{live.length ? <div className="grid" style={{ "--min": "26rem" } as React.CSSProperties}>{live.map((e) => <EventCard key={e.id} event={e} />)}</div> : <Empty>Şu an yayında etkinlik yok. Yeni tarihler burada duyurulur.</Empty>}</section>
-      {archive.length > 0 && <section className="stack"><div className="row between"><h2>Dokunmuş halılar</h2><Link href="/arsiv">Tüm arşiv</Link></div><div className="grid" style={{ "--min": "26rem" } as React.CSSProperties}>{archive.slice(0, 4).map((e) => <EventCard key={e.id} event={e} />)}</div></section>}
-    </div></main>;
+  const { live, archive, games, lead, brief } = await load(), open = lead && phaseOf(lead) === "apply";
+  return <main id="icerik" className="flush home">
+    <section className="camphero"><CampScene /><div className="wrap"><div className="copy">
+      <h1 className="display">Bir fikirle gel, bir oyunla dön</h1>
+      <p>Oyun geliştirme kampı, ardından 48 saatlik Game Jam. Balıkesir Üniversitesi’nde, ücretsiz.</p>
+      {lead && <div className="row"><Link className="btn big" href={open ? `/basvuru/${lead.slug}` : `/etkinlik/${lead.slug}`}>{open ? "Kampa başvur" : lead.name}</Link>{open && <strong>Son gün {fmtDateTime(lead.applyClosesAt)}</strong>}</div>}
+    </div></div></section>
+
+    {lead && brief && <section className="band night"><div className="wrap">
+      <div className="bandhead"><h2 className="display"><Link href={`/etkinlik/${lead.slug}`}>{lead.name}</Link></h2><p>Programcı ve tasarımcılar aynı masada. {brief.quotaProgrammer + brief.quotaDesigner} kişilik kontenjanın {brief.quotaProgrammer} kişisi programcı, {brief.quotaDesigner} kişisi tasarımcı.</p></div>
+      <ol className="trail">{steps(lead).map(([date, title, text]) => <li key={title}><span className="tentmark" aria-hidden /><strong className="display">{date}</strong><span className="strong">{title}</span><span>{text}</span></li>)}</ol></div></section>}
+
+    {brief && brief.trainings.length > 0 && <section className="band"><div className="wrap lessons">
+      <div className="stack"><h2 className="display">Kampta ne öğreneceksin</h2><p>Daha önce oyun yapmış olman gerekmiyor.</p></div>
+      <ul>{brief.trainings.map((x) => <li key={x.id}><h3>{x.title}</h3><span className="hours">{fmtHours(x.minutes)}</span><p className="soft">{x.description}</p></li>)}</ul></div></section>}
+
+    {games.length > 0 && <section className="band peach"><div className="wrap">
+      <div className="bandhead"><h2 className="display">Önceki kamplardan çıkan oyunlar</h2><Link href="/oyunlar" className="strong">Bütün oyunlar</Link></div>
+      <ul className="games four">{games.map((g) => <li key={g.id}><Link className="gamecard" href={`/etkinlik/${g.event}/oyun/${g.slug}`}><span className="art">{g.cover ? <img src={`/api/files/${g.cover}`} alt="" loading="lazy" /> : <Sprite sprite={makeSprite(g.id, [g.accent, g.thread], g.ground)} />}</span><span className="strong">{g.title}</span><span className="small">{[g.genre, g.eventName].filter(Boolean).join(", ")}</span></Link></li>)}</ul></div></section>}
+
+    <section className="band"><div className="wrap">
+      <div className="bandhead"><h2 className="display">Etkinlikler</h2><Link href="/arsiv" className="strong">Tüm arşiv</Link></div>
+      {live.length + archive.length ? <div className="grid" style={{ "--min": "26rem" } as React.CSSProperties}>{[...live, ...archive.slice(0, 4)].map((e) => <EventCard key={e.id} event={e} />)}</div> : <Empty>Şu an yayında etkinlik yok. Yeni tarihler burada duyurulur.</Empty>}</div></section>
+
+    {brief && brief.faqs.length > 0 && <section className="band sand"><div className="wrap">
+      <div className="bandhead"><h2 className="display">Sık sorulanlar</h2></div>
+      <div className="faq">{brief.faqs.map((f) => <div key={f.id}><h3>{f.question}</h3><p className="soft pre">{f.answer}</p></div>)}</div></div></section>}
+
+    {open && <section className="band closing"><div className="wrap"><h2 className="display">Takımında bir yer boş.</h2><Link className="btn big" href={`/basvuru/${lead.slug}`}>Kampa başvur</Link></div></section>}
+  </main>;
 }

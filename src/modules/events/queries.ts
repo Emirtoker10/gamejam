@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, t, ref } from "@/db/client";
 import { cached } from "@/lib/cache";
-import { makeMotif, type Motif } from "../teams/motif";
+import { makeSprite, type Sprite } from "../teams/sprite";
 import { eventStats, type EventStats } from "./archive";
 
 export type EventRow = typeof t.events.$inferSelect;
@@ -27,6 +27,16 @@ export async function publicEvents(f: { q?: string; year?: string; archived?: bo
 }
 export type PublicEvent = Awaited<ReturnType<typeof publicEvents>>[number];
 export const archiveYears = async () => (await db.selectDistinct({ year: t.events.year }).from(t.events).where(and(eq(t.events.status, "archived"), eq(t.events.isListed, true))).orderBy(desc(t.events.year))).map((r) => r.year);
+
+/** Ana sayfada öne çıkan etkinliğin özeti; program yalnızca etkinlik onu herkese açtıysa gelir. */
+export async function eventBrief(eventId: string) {
+  const [[event], trainings, faqs] = await Promise.all([
+    db.select({ quotaProgrammer: t.events.quotaProgrammer, quotaDesigner: t.events.quotaDesigner, config: t.events.config }).from(t.events).where(eq(t.events.id, eventId)),
+    db.select({ id: t.trainings.id, title: t.trainings.title, description: t.trainings.description, minutes: t.trainings.plannedMinutes }).from(t.trainings).where(eq(t.trainings.eventId, eventId)).orderBy(asc(t.trainings.startsAt)).limit(8),
+    db.select({ id: t.faqs.id, question: t.faqs.question, answer: t.faqs.answer }).from(t.faqs).where(eq(t.faqs.eventId, eventId)).orderBy(asc(t.faqs.position)).limit(6),
+  ]);
+  return { quotaProgrammer: event!.quotaProgrammer, quotaDesigner: event!.quotaDesigner, trainings: event!.config.visibility.schedule ? trainings : [], faqs };
+}
 
 const SORT_ROLE = ["organizer", "instructor", "assistant", "jury"] as const;
 
@@ -58,20 +68,20 @@ export const publicEventData = (event: EventRow, theme: ThemeRow) => cached(`eve
     people, trainings: event.config.visibility.schedule || event.status === "archived" ? trainings : [], teams: showTeams ? teams : [], faqs, sponsors, games, posts, announcements,
     ranking: announced?.ranking ?? null, awards: announced ? awards : awards.map((a) => ({ ...a, gameId: null })),
     jamTheme: s && s.revealAt <= new Date() ? { theme: s.jamTheme, note: s.jamThemeNote } : null,
-    motifs: await teamMotifs(eventId, theme), stats: (event.archiveSnapshot?.stats as EventStats | undefined) ?? (event.status === "archived" ? await eventStats(db, eventId) : null),
+    sprites: await teamSprites(eventId, theme), stats: (event.archiveSnapshot?.stats as EventStats | undefined) ?? (event.status === "archived" ? await eventStats(db, eventId) : null),
   };
 });
 export type PublicData = Awaited<ReturnType<typeof publicEventData>>;
 
-/** Takım motifleri. Girdilerin kendisi değil, yalnızca onlardan türeyen desen dışarı verilir. */
-export async function teamMotifs(eventId: string, theme: Pick<ThemeRow, "ground" | "accent" | "thread">): Promise<{ teamId: string; name: string; motif: Motif }[]> {
+/** Takım karakterleri. Girdilerin kendisi değil, yalnızca onlardan türeyen çizim dışarı verilir. */
+export async function teamSprites(eventId: string, theme: Pick<ThemeRow, "ground" | "accent" | "thread">): Promise<{ teamId: string; name: string; sprite: Sprite }[]> {
   const rows = await db.select({ teamId: t.teams.id, name: t.teams.name, values: t.creativeInputs.values }).from(t.teams)
     .leftJoin(t.teamMembers, and(eq(t.teamMembers.teamId, t.teams.id), isNull(t.teamMembers.leftAt))).leftJoin(t.creativeInputs, and(eq(t.creativeInputs.userId, t.teamMembers.userId), eq(t.creativeInputs.eventId, t.teams.eventId)))
     .where(eq(t.teams.eventId, eventId)).orderBy(asc(t.teams.name), asc(t.teamMembers.userId));
   return [...new Set(rows.map((r) => r.teamId))].map((teamId) => {
     const mine = rows.filter((r) => r.teamId === teamId), all = mine.flatMap((r) => Object.values(r.values ?? {}).flat());
     const colors = all.filter((v) => /^#[0-9a-f]{6}$/.test(v));
-    return { teamId, name: mine[0]!.name, motif: makeMotif(all.join("|") || teamId, colors.length ? colors : [theme.accent, theme.thread], theme.ground) };
+    return { teamId, name: mine[0]!.name, sprite: makeSprite(all.join("|") || teamId, colors.length ? colors : [theme.accent, theme.thread], theme.ground) };
   });
 }
 

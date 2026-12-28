@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       db: { image: "postgres:17-alpine", env: { POSTGRES_USER: ilmek, POSTGRES_PASSWORD: ilmek, POSTGRES_DB: ilmek }, ports: ["54329:5432"], options: "--health-cmd pg_isready --health-interval 5s --health-retries 10" }
-    env: { DATABASE_URL: "postgres://ilmek:ilmek@localhost:54329/ilmek", APP_URL: "http://localhost:3000", APP_SECRET: ci-icin-uretilmis-gizli-olmayan-deger-000, STUDENT_EMAIL_DOMAINS: "ogr.balikesir.edu.tr,ogr.ilmek.test", CI_DATABASE: "1" }
+    env: { DATABASE_URL: "postgres://ilmek:ilmek@localhost:54329/ilmek", APP_URL: "http://localhost:3000", APP_SECRET: ci-icin-uretilmis-gizli-olmayan-deger-000, STUDENT_EMAIL_DOMAINS: "baun.edu.tr,ogr.balikesir.edu.tr,ogr.ilmek.test", CI_DATABASE: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

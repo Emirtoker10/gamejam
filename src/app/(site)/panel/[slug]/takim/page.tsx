@@ -1,9 +1,9 @@
 import { Area, CommandForm, Field, Select } from "@/components/client/form";
-import { Motif } from "@/components/event/Motif";
+import { Sprite } from "@/components/event/Sprite";
 import { Action, Badge, Empty, PageHead } from "@/components/ui";
 import { fmtDateTime, fmtShort } from "@/lib/format";
 import { eventPage } from "@/lib/guard";
-import { teamMotifs } from "@/modules/events/queries";
+import { teamSprites } from "@/modules/events/queries";
 import { deadlineFor } from "@/modules/jam/commands";
 import { myTeam, teamSpace } from "@/modules/teams/queries";
 
@@ -12,11 +12,11 @@ const COLS = [["todo", "Yapılacak"], ["doing", "Sürüyor"], ["done", "Bitti"]]
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { event: e, theme, user, locked } = await eventPage((await params).slug, "participate"), id = await myTeam(e.id, user.id), d = id ? await teamSpace(id) : null;
   if (!d) return <><PageHead title="Takımım" /><Empty>Takımlar henüz kurulmadı. Kurulduğunda bildirim alacaksın.</Empty></>;
-  const { team } = d, motif = (await teamMotifs(e.id, theme)).find((m) => m.teamId === team.id)!, me = d.members.find((m) => m.userId === user.id), v = { teamId: team.id }, end = deadlineFor(e, team);
+  const { team } = d, sprite = (await teamSprites(e.id, theme)).find((m) => m.teamId === team.id)!, me = d.members.find((m) => m.userId === user.id), v = { teamId: team.id }, end = deadlineFor(e, team);
   return <div className="stack loose"><PageHead title={team.name}>{end && `Teslim için son tarih: ${fmtDateTime(end)}${team.extendedUntil ? " (takımınıza ek süre verildi)" : ""}`}</PageHead>
     <section className="split"><div className="stack"><h2>Üyeler</h2><ul className="list card">{d.members.map((m) => <li key={m.userId} className="row between"><span className="strong">{m.name}</span><span className="soft">{m.duty} <Badge value={m.category} /></span></li>)}</ul>
       {!locked && <CommandForm command="teams.setDuty" values={v} submit="Kaydet" inline variant="ghost"><Field name="duty" label="Takımdaki görevim" defaultValue={me?.duty} placeholder="Örn. bölüm tasarımı" /></CommandForm>}{team.about && <p className="pre">{team.about}</p>}{team.repoUrl && <p><a href={team.repoUrl} rel="noopener nofollow" target="_blank">Kaynak kod deposu</a></p>}</div>
-      <figure className="stack tight"><Motif motif={motif.motif} title={`${team.name} takımının motifi`} /><figcaption className="soft small">Girdilerinizden dokunan takım motifi. Etkinlik halısında bu desenle yer alıyorsunuz.</figcaption></figure></section>
+      <figure className="stack tight"><Sprite sprite={sprite.sprite} title={`${team.name} takımının karakteri`} /><figcaption className="soft small">Girdilerinizden doğan takım karakteri. Etkinlik sayfasında sizi o temsil ediyor.</figcaption></figure></section>
     {d.inputs.length > 0 && <section className="stack"><h2>Takımın girdileri</h2><ul className="grid">{d.inputs.map((x) => <li key={x.name} className="card stack tight"><p className="strong">{x.name}</p>{e.config.creative.fields.map((f) => <p key={f.key} className="row small"><span className="soft">{f.label}</span>{(x.values[f.key] ?? []).map((val, i) => f.type === "color" ? <span key={i} className="swatch" style={{ background: val }} title={val} /> : <span key={i}>{val}</span>)}</p>)}</li>)}</ul></section>}
     <section className="stack"><h2>Görevler</h2><div className="kanban">{COLS.map(([key, name], c) => <div key={key}><h3>{name}</h3><ul>{d.tasks.filter((x) => x.task.status === key).map(({ task, assignee }) => <li key={task.id} className="stack tight"><p>{task.title}</p><p className="soft small">{assignee ?? "Kimse üstlenmedi"}</p>{!locked && <div className="row" style={{ gap: ".3rem" }}>{c > 0 && <Action command="tasks.setStatus" values={{ taskId: task.id, status: COLS[c - 1]![0] }}>Geri al</Action>}{c < 2 && <Action command="tasks.setStatus" values={{ taskId: task.id, status: COLS[c + 1]![0] }}>{COLS[c + 1]![1]}</Action>}<Action command="tasks.delete" values={{ taskId: task.id }} variant="danger">Sil</Action></div>}</li>)}</ul></div>)}</div>
       {!locked && <CommandForm command="tasks.add" values={v} submit="Görev ekle" inline reset><Field name="title" label="Yeni görev" required /><Select name="assigneeId" label="Sorumlu" empty="Kimse" options={d.members.map((m): [string, string] => [m.userId, m.name])} /></CommandForm>}</section>

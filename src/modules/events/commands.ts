@@ -36,7 +36,7 @@ const CERT_BODY: Record<CertKind, string> = {
   jury: "{{etkinlik}} yarışmasında jüri üyesi olarak değerlendirme yapmıştır.",
   award: "{{etkinlik}} yarışmasında “{{odul}}” ödülünü kazanmıştır.",
 };
-const GROUNDS = [["#161d3f", "#b3262e", "#ece7db"], ["#0f3b3a", "#e2a32b", "#f1efe6"], ["#3a1530", "#ef7d57", "#f4e9e1"], ["#1f2a1c", "#c9d65b", "#f0f1e4"]] as const;
+const GROUNDS = [["#12383d", "#f4a62a", "#fff3df"], ["#0f3b3a", "#e2a32b", "#f1efe6"], ["#3a1530", "#ef7d57", "#f4e9e1"], ["#1f2a1c", "#c9d65b", "#f0f1e4"]] as const;
 
 async function uniqueSlug(tx: Exec, base: string) {
   const rows = await tx.select({ slug: t.events.slug }).from(t.events).where(sql`${t.events.slug} like ${`${base}%`}`);
@@ -66,7 +66,7 @@ export const createEvent = command({
     // Tema ayrı satır olarak KOPYALANIR; yeni etkinlikte değişen renk eskisini etkilemez.
     const [theme] = source ? await tx.select().from(t.eventThemes).where(eq(t.eventThemes.eventId, source.id)) : [];
     const [ground, accent, thread] = GROUNDS[input.year % GROUNDS.length]!;
-    await tx.insert(t.eventThemes).values(theme ? { ...theme, eventId } : { eventId, ground, accent, thread, font: "handjet", layout: defaultLayout() });
+    await tx.insert(t.eventThemes).values(theme ? { ...theme, eventId } : { eventId, ground, accent, thread, font: "gabarito", layout: defaultLayout() });
 
     const fields = source ? await tx.select().from(t.formFields).where(eq(t.formFields.eventId, source.id)) : [];
     await tx.insert(t.formFields).values(fields.length ? strip(fields) : DEFAULT_FIELDS.map((f, position) => ({ ...f, eventId, position })));
@@ -180,7 +180,7 @@ export const updateTheme = command({
     logo: optFile, cover: optFile, background: optFile,
   }),
   async run(ctx, { eventId, logo, cover, background, hero, sections, ...values }) {
-    if (contrast(values.ground, values.thread) < 4.5) throw badInput("Zemin ile iplik rengi arasındaki kontrast yetersiz (en az 4,5:1 olmalı); yazılar okunmaz.", { thread: "Zeminden daha farklı bir ton seçin." });
+    if (contrast(values.ground, values.thread) < 4.5) throw badInput("Zemin ile yazı rengi arasındaki kontrast yetersiz (en az 4,5:1 olmalı); yazılar okunmaz.", { thread: "Zeminden daha farklı bir ton seçin." });
     const patch: Record<string, unknown> = { ...values, layout: { hero, sections } };
     const uploads = [["logoFileId", logo, 600], ["coverFileId", cover, 2000], ["backgroundFileId", background, 2000]] as const;
     // Eski görseller silinmez: aynı dosyayı kopyalanan etkinlik ya da arşiv kullanıyor olabilir.

@@ -9,7 +9,7 @@ test("parolayla giriş, yanlış parola ve çıkış", async ({ page }) => {
   await expect(page.getByText("E-posta ya da parola hatalı.").first()).toBeVisible();
   await box.getByLabel("Parola").fill(PASSWORD); await box.getByRole("button", { name: "Giriş yap" }).click(); await expect(page.getByRole("heading", { name: /Merhaba, Nil/ })).toBeVisible();
   const [cookie] = await page.context().cookies(); expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
-  await page.goto("/panel/profil"); await page.getByRole("button", { name: "Çıkış yap" }).click(); await expect(page.getByRole("link", { name: "Giriş" }).first()).toBeVisible(); await page.goto("/panel"); await expect(page).toHaveURL(/giris/);
+  await page.goto("/panel"); await page.getByRole("button", { name: "Çıkış yap" }).click(); await expect(page.getByRole("link", { name: "Giriş" }).first()).toBeVisible(); await page.goto("/panel"); await expect(page).toHaveURL(/giris/);
 });
 
 test("e-posta bağlantısı tek kullanımlıktır ve adres çubuğunda iz bırakmaz", async ({ page, browser }) => {

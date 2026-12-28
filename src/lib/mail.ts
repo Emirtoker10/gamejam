@@ -5,13 +5,13 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { db, t, type Exec } from "@/db/client";
 import { decrypt, encrypt } from "./crypto";
 import { env } from "./env";
-import { fmtDateTime } from "./format";
+import { fmtDateTime, isDemoAddress } from "./format";
 
 /** Varsayılan şablonlar; organizatör her birini etkinlik bazında değiştirebilir. {{…}} değişkenleri doldurulur. */
 export const TEMPLATES = {
-  magic: { label: "Giriş bağlantısı", subject: "İlmek giriş bağlantınız", body: "Merhaba,\n\nDevam etmek için bağlantıyı açın:\n{{link}}\n\nBağlantı 30 dakika geçerlidir ve bir kez kullanılabilir. Bu isteği siz yapmadıysanız e-postayı yok sayın." },
+  magic: { label: "Giriş bağlantısı", subject: "Kırk Sekiz giriş bağlantınız", body: "Merhaba,\n\nDevam etmek için bağlantıyı açın:\n{{link}}\n\nBağlantı 30 dakika geçerlidir ve bir kez kullanılabilir. Bu isteği siz yapmadıysanız e-postayı yok sayın." },
   reset: { label: "Parola sıfırlama", subject: "Parola sıfırlama", body: "Merhaba {{ad}},\n\nYeni parola belirlemek için:\n{{link}}\n\nBağlantı 1 saat geçerlidir ve bir kez kullanılabilir." },
-  account: { label: "Hesap açıldı", subject: "İlmek hesabınız açıldı", body: "Merhaba {{ad}},\n\nAdınıza hesap açıldı. Parolanızı belirleyin:\n{{link}}\n\nBağlantı 7 gün geçerlidir ve bir kez kullanılabilir." },
+  account: { label: "Hesap açıldı", subject: "Kırk Sekiz hesabınız açıldı", body: "Merhaba {{ad}},\n\nAdınıza hesap açıldı. Parolanızı belirleyin:\n{{link}}\n\nBağlantı 7 gün geçerlidir ve bir kez kullanılabilir." },
   application_received: { label: "Başvuru alındı", subject: "{{etkinlik}}: başvurunuz alındı", body: "Merhaba {{ad}},\n\n{{etkinlik}} başvurunuz bize ulaştı. {{tarih}} tarihine kadar güncelleyebilirsiniz.\n\nDurumunuzu izleyin: {{adres}}" },
   application_accepted: { label: "Kabul", subject: "{{etkinlik}}: kabul edildiniz", body: "Merhaba {{ad}},\n\n{{etkinlik}} için kabul edildiniz. Yerinizi korumak için {{tarih}} tarihine kadar katılımınızı onaylayın.\n\n{{link}}\n\nBağlantı bir kez kullanılabilir; hesabınızın parolasını burada belirlersiniz." },
   application_reserve: { label: "Yedek liste", subject: "{{etkinlik}}: yedek listedesiniz", body: "Merhaba {{ad}},\n\n{{etkinlik}} için yedek listedesiniz (sıra: {{sira}}). Yer açılırsa size davet göndereceğiz." },
@@ -47,7 +47,8 @@ let transport: Transporter | undefined;
 /** Testler gönderim hatasını bununla benzetir. */
 export const mailer = {
   async send(message: { id: string; to: string; subject: string; text: string }) {
-    if (!env.SMTP_URL) {
+    // Örnek hesapların adresi gerçek değildir; onlara giden iletiler SMTP açıkken de dosyaya yazılır.
+    if (!env.SMTP_URL || isDemoAddress(message.to)) {
       await mkdir(env.MAIL_DIR, { recursive: true });
       const eml = `To: ${message.to}\nSubject: ${message.subject}\nDate: ${new Date().toISOString()}\n\n${message.text}\n`;
       await writeFile(path.join(/* turbopackIgnore: true */ env.MAIL_DIR, `${Date.now()}-${message.id.slice(0, 8)}.eml`), eml);

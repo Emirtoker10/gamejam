@@ -11,8 +11,8 @@ import { inviteReserves } from "../applications/commands";
 import { byEvent, byRun, bySupport, byTask, byTeam, getEvent, jsonOf, membersOf, notify } from "../shared";
 import { buildTeams } from "./rules";
 
-/** Takım adları, Anadolu dokuma motiflerinden gelir. */
-export const MOTIF_NAMES = ["Koçboynuzu", "Elibelinde", "Pıtrak", "Suyolu", "Kurtağzı", "Çengel", "Hayat Ağacı", "Muska", "Yıldız", "Bereket", "Göz", "Tarak", "Küpe", "Sandıklı", "Ejder", "Akrep", "Kuş", "Bukağı", "Yılan", "Saçbağı"];
+/** Takım adları, kıyıdan, gökyüzünden ve hayvanlardan gelir. */
+export const TEAM_NAMES = ["Martı", "Fener", "Pusula", "Kıvılcım", "Ahtapot", "Zıpkın", "Poyraz", "Lodos", "Kaplumbağa", "Yakamoz", "Kutup Yıldızı", "Meteor", "Kirpi", "Baykuş", "Ejder", "Yengeç", "Tilki", "Volkan", "Yıldırım", "Mercan"];
 
 export async function isTeamMember(tx: Exec, teamId: string, userId: string) {
   const rows = await tx.select({ id: t.teamMembers.id }).from(t.teamMembers)
@@ -82,7 +82,7 @@ export const applyTeams = command({
       await ctx.tx.delete(t.teams).where(eq(t.teams.eventId, eventId));
     }
     for (const [i, people] of run!.result.entries()) {
-      const name = MOTIF_NAMES[i] ?? `Takım ${i + 1}`;
+      const name = TEAM_NAMES[i] ?? `Takım ${i + 1}`;
       const [team] = await ctx.tx.insert(t.teams).values({ eventId, name, slug: slugify(name) }).returning();
       await ctx.tx.insert(t.teamMembers).values(people.map((p) => ({ teamId: team!.id, eventId, userId: p.userId, category: p.category })));
       await notify(ctx.tx, people.map((p) => p.userId), { eventId, title: `Takımınız: ${name}`, body: "Takım alanınız açıldı.", link: `/panel/${event.slug}/takim` });
