@@ -58,7 +58,7 @@ Site http://localhost:3000 adresinde açılır. Demo hesaplar ve parola `.data/d
 ## Eksikler
 
 - [x] Tasarım yenilendi: "Körfezde kamp" görünümü ve Kırk Sekiz adı.
-- [ ] Site internette değil. Kod Vercel ve Neon için hazır, hesap bağlanıp yayınlanacak.
+- [x] Site yayında: https://gamejam-plum.vercel.app (Vercel ve Neon, 28 Aralık 2026).
 - [ ] Gerçek e-posta gönderimi denenmedi. Kodu hazır, e-posta hesabı bağlı değil; iletiler dosyaya yazılıyor.
 - [ ] QR yoklama gerçek telefonla denenmedi.
 - [ ] Docker ile kurulum hiç çalıştırılmadı.

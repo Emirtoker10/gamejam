@@ -72,6 +72,6 @@ Uygulama iki düzende çalışır; iş kodu aynıdır, fark `src/lib/blob.ts` ve
 |---|---|---|
 | Dosya içeriği | Kalıcı disk | `file_blobs` tablosu, 512 KB'lık parçalar |
 | Arka plan işleri | Ayrı işleyici süreci | İsteğin ardından (`after`), ayrıca günlük zamanlayıcı |
-| Büyük yükleme | 100 MB | 19 MB |
+| Büyük yükleme | 100 MB | 4 MB |
 
 Ayrı bir dosya servisi yerine veritabanı seçildi: tek hizmet yeter, dosya ile kaydı aynı transaction'da yazılır ve özel dosyaların genel adresi hiç olmaz. Bedeli, veritabanı kotasını kullanmasıdır. Birden çok süreç zamanlanmış işleri aynı anda yürütmesin diye veritabanında 30 saniyelik kilit alınır.

@@ -28,9 +28,9 @@ const schema = z.object({
   }
 });
 
-/** Vercel: kalıcı disk ve sürekli çalışan süreç yoktur, gövde sınırı 20 MB'dir. Açıkça verilen ayar her zaman önceliklidir. */
+/** Vercel: kalıcı disk ve sürekli çalışan süreç yoktur, gövde sınırı 4,5 MB'dir. Açıkça verilen ayar her zaman önceliklidir. */
 const platformDefaults = (): Record<string, string> => (process.env.VERCEL ? {
-  APP_ENV: "production", STORAGE_DRIVER: "db", MAIL_DIR: "/tmp/mail", MAX_UPLOAD_MB: "19", TRUST_PROXY: "1", WORKER_ON_REQUEST: "1",
+  APP_ENV: "production", STORAGE_DRIVER: "db", MAIL_DIR: "/tmp/mail", MAX_UPLOAD_MB: "4", TRUST_PROXY: "1", WORKER_ON_REQUEST: "1",
   ...(process.env.VERCEL_PROJECT_PRODUCTION_URL && { APP_URL: `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` }),
 } : {});
 
