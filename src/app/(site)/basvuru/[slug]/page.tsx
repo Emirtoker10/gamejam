@@ -1,3 +1,4 @@
+import { uploadMb } from "@/lib/env";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { and, asc, eq } from "drizzle-orm";
@@ -42,7 +43,7 @@ export default async function Apply({ params }: { params: Promise<{ slug: string
         <Select name="departmentId" label="Fakülte ve bölüm" empty="Seçin" defaultValue={a?.departmentId ?? ""} options={faculties.filter((f) => f.isActive).flatMap((f) => f.departments.map((d): [string, string] => [d.id, `${f.name} / ${d.name}`]))} required />
         <div className="cols"><Select name="grade" label="Sınıf" empty="Seçin" defaultValue={a ? String(a.grade) : ""} options={GRADES} required /><Field name="gpa" label="Genel not ortalaması" inputMode="decimal" placeholder="Örn. 3,12" defaultValue={a ? String(a.gpa).replace(".", ",") : ""} hint="4 üzerinden" required /></div>
         <Select name="category" label="Kategori" empty="Seçin" defaultValue={a?.category ?? ""} options={[["programmer", "Programcı"], ["designer", "Tasarımcı"]]} required />
-        <Field name="transcript" label="Transkript" type="file" accept="application/pdf" hint={mine?.file ? `Yüklü dosya: ${mine.file}. Değiştirmek istemiyorsan boş bırak.` : "PDF, en fazla 10 MB. Yalnızca organizatörler görür."} required={!mine?.file} />
+        <Field name="transcript" label="Transkript" type="file" accept="application/pdf" hint={mine?.file ? `Yüklü dosya: ${mine.file}. Değiştirmek istemiyorsan boş bırak.` : `PDF, en fazla ${uploadMb(10)} MB. Yalnızca organizatörler görür.`} required={!mine?.file} />
         {fields.map((f) => { const p = { name: `answers.${f.key}`, label: f.label, hint: f.hint || undefined, required: f.isRequired, defaultValue: a?.answers[f.key] ?? "" };
           return f.type === "textarea" ? <Area key={f.id} {...p} maxLength={3000} /> : f.type === "select" ? <Select key={f.id} {...p} empty="Seçin" options={f.options.map((o): [string, string] => [o, o])} /> : f.type === "checkbox" ? <Check key={f.id} name={p.name} label={f.label} defaultChecked={a?.answers[f.key] === "on"} /> : <Field key={f.id} {...p} type={f.type === "url" ? "url" : "text"} />; })}
         <Check name="consent" label={<>Bilgilerimin <Link href="/kvkk" target="_blank">aydınlatma metnindeki</Link> amaçlarla işlenmesini kabul ediyorum.</>} defaultChecked={Boolean(a)} />
