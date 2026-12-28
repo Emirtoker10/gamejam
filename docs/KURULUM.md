@@ -61,7 +61,6 @@ Kalıcı disk ve sürekli çalışan süreç gerekmez: dosyalar veritabanında (
    | `DATABASE_URL` | Neon'un havuzlu adresi (`-pooler` içerir) |
    | `DATABASE_URL_UNPOOLED` | Neon'un havuzsuz adresi; migrasyon bunu kullanır |
    | `APP_SECRET`, `CRON_SECRET` | En az 32 karakter, rastgele ve birbirinden farklı |
-   | `VERCEL_SUPPORT_LARGE_REQUEST_BODY` | `1`. Gövde sınırını 4,5 MB'dan 20 MB'a çıkarır |
    | `STUDENT_EMAIL_DOMAINS` | Demo için sonuna `ogr.ilmek.test` eklenir |
 
 3. Yayınlayın. Migrasyonlar derlemeden önce uygulanır, yalnızca üretim yayınında çalışır.

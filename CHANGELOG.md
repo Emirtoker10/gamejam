@@ -2,6 +2,7 @@
 
 ## 1.2.0 (28 Aralık 2026)
 
+- Vercel'in ücretsiz planına göre yükleme sınırı 4 MB
 - Vercel ve Neon'da çalışma: dosyalar isteğe bağlı olarak veritabanında, arka plan işleri isteklerin ardından
 - Örnek veriyi canlı veritabanına aktaran `npm run demo:yayinla`
 - Yedek geri yükleme artık süper kullanıcı yetkisi istemez, yabancı anahtarları doğrular
